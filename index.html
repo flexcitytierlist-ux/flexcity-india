@@ -626,7 +626,7 @@
       <button onclick="closeModal('playerModal')" class="absolute top-3 right-3 text-slate-400 hover:text-white text-lg">&times;</button>
       <div class="flex items-center justify-between gap-3 mb-3 pr-5">
         <div class="flex items-center gap-3">
-          <img id="modalAvatar" src="" class="w-11 h-11 rounded-full border border-cyan-500/40 object-cover" />
+          <div id="modalAvatarWrap" class="w-11 h-11 rounded-full border border-cyan-500/40 flex items-center justify-center flex-shrink-0 overflow-hidden bg-slate-900"></div>
           <div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <h2 id="modalName" class="text-base font-bold text-white">Player Name</h2>
@@ -681,6 +681,21 @@
           Save Changes
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- Choose 12 Emoji Avatar Modal -->
+  <div id="avatarModal" onclick="closeModal('avatarModal')" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="card-bg neon-border rounded-2xl max-w-sm w-full p-5 relative shadow-2xl space-y-3.5">
+      <button onclick="closeModal('avatarModal')" class="absolute top-3 right-3 text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
+      <div>
+        <h2 class="text-base font-bold text-white">Choose Your Avatar</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Pick one of the 12 avatars for your profile.</p>
+      </div>
+      <div id="avatarPickerGrid" class="grid grid-cols-4 gap-2.5 py-1"></div>
+      <button type="button" onclick="saveSelectedAvatar()" id="saveAvatarBtn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition shadow-md cursor-pointer">
+        Save Avatar
+      </button>
     </div>
   </div>
 
@@ -799,25 +814,49 @@
     const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
     const MAX_SUBS_PER_WINDOW = 5;
 
-    // Custom Flex City Default Avatar (Instagram-style clean silhouette with subtle cyan-slate ring)
-    const DEFAULT_FC_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-        <defs>
-          <linearGradient id="fcBg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#1e293b"/>
-            <stop offset="100%" stop-color="#0f172a"/>
-          </linearGradient>
-          <linearGradient id="fcSil" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#94a3b8"/>
-            <stop offset="100%" stop-color="#64748b"/>
-          </linearGradient>
-        </defs>
-        <rect width="120" height="120" fill="url(#fcBg)"/>
-        <circle cx="60" cy="60" r="56" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2"/>
-        <circle cx="60" cy="44" r="20" fill="url(#fcSil)"/>
-        <path d="M24 106 C24 81, 40 70, 60 70 C80 70, 96 81, 96 106 Z" fill="url(#fcSil)"/>
-      </svg>
-    `);
+    // 12 Emoji Avatars describing player vibe/style
+    const EMOJI_AVATARS = [
+      { id: "headphone", emoji: "🎧", label: "Headphone", bg: "from-cyan-500/25 to-blue-600/25 border-cyan-400/40" },
+      { id: "flame", emoji: "🔥", label: "Flame", bg: "from-orange-500/25 to-rose-600/25 border-orange-400/40" },
+      { id: "lightning", emoji: "⚡", label: "Lightning", bg: "from-amber-400/25 to-yellow-500/25 border-amber-400/40" },
+      { id: "crown", emoji: "👑", label: "Crown", bg: "from-yellow-500/25 to-amber-600/25 border-yellow-400/40" },
+      { id: "target", emoji: "🎯", label: "Target", bg: "from-rose-500/25 to-red-600/25 border-rose-400/40" },
+      { id: "swords", emoji: "⚔️", label: "Swords", bg: "from-slate-500/25 to-cyan-600/25 border-cyan-400/40" },
+      { id: "shield", emoji: "🛡️", label: "Shield", bg: "from-emerald-500/25 to-teal-600/25 border-emerald-400/40" },
+      { id: "dragon", emoji: "🐉", label: "Dragon", bg: "from-red-500/25 to-purple-600/25 border-red-400/40" },
+      { id: "controller", emoji: "🎮", label: "Controller", bg: "from-indigo-500/25 to-blue-600/25 border-indigo-400/40" },
+      { id: "diamond", emoji: "💎", label: "Diamond", bg: "from-sky-400/25 to-cyan-500/25 border-sky-400/40" },
+      { id: "wolf", emoji: "🐺", label: "Wolf", bg: "from-slate-600/30 to-slate-800/30 border-slate-400/40" },
+      { id: "rocket", emoji: "🚀", label: "Rocket", bg: "from-purple-500/25 to-pink-600/25 border-purple-400/40" }
+    ];
+
+    function getRandomAvatarId(seedStr = "") {
+      const str = String(seedStr || "");
+      if (!str) {
+        return EMOJI_AVATARS[Math.floor(Math.random() * EMOJI_AVATARS.length)].id;
+      }
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+      }
+      return EMOJI_AVATARS[hash % EMOJI_AVATARS.length].id;
+    }
+
+    function getAvatarById(avatarId, seedStr = "") {
+      const matched = EMOJI_AVATARS.find(a => a.id === avatarId);
+      if (matched) return matched;
+      const fallbackId = getRandomAvatarId(seedStr);
+      return EMOJI_AVATARS.find(a => a.id === fallbackId) || EMOJI_AVATARS[0];
+    }
+
+    function renderAvatarCircleHtml(playerOrId, sizeClass = "w-8 h-8 text-base", seedStr = "") {
+      const avId = typeof playerOrId === "string"
+        ? playerOrId
+        : (playerOrId?.avatarId || "");
+      const seed = seedStr || (typeof playerOrId === "object" ? (playerOrId?.id || playerOrId?.ign || playerOrId?.name || "") : "");
+      const av = getAvatarById(avId, seed);
+      return `<div class="${sizeClass} rounded-full bg-gradient-to-br ${av.bg} border flex items-center justify-center flex-shrink-0 shadow-sm select-none" title="${escapeHtml(av.label)}">${av.emoji}</div>`;
+    }
 
     const firebaseConfig = {
       apiKey: "AIzaSyDZylrN12JJn11p4yQ9lCqd2MGOrr9jk7U",
@@ -1146,14 +1185,14 @@
 
     const whatsNewData = {
       hinglish: [
-        { date: "28 Nov 2026", title: "Personal DMs, Global @Mentions & Split Score Inputs", text: "• Personal DMs list aur direct message thread fix kar diya gaya hai\n• Global Chat mein sender ka IGN dikhta hai aur @IGN se player ko tag karne par notification jaata hai\n• Admin panel mein ab Player aur Opponent ke liye 2 alag Score boxes hain aur leaderboard par custom default avatar set kiya gaya hai" },
-        { date: "27 Nov 2026", title: "Overall / Long / Short Range + Score Diff", text: "• 3 range tabs jode gaye hain aur Winner - Loser score differential se stats calculate hote hain\n• Upload hone wale screenshot par chhota sa real photo date watermark aur Admin/Owner review note joda gaya" },
-        { date: "26 Nov 2026", title: "In-App Free Pinch/Pan Proof Viewer", text: "• Screenshot ab website ke andar hi pinch/pan zoom ke saath khulta hai\n• Pure page ka automatic zoom aur center lock band" }
+        { date: "29 Nov 2026", title: "12 Emoji Avatars & Instant Avatar Switcher", text: "• Har player ko 12 emoji avatars mein se avatar milta hai\n• IGN ke bagal mein Avatar button se apna gol avatar kabhi bhi badal sakte hain" },
+        { date: "28 Nov 2026", title: "Personal DMs, Global @Mentions & Split Score Inputs", text: "• Personal DMs list aur direct message thread fix kar diya gaya gaya hai\n• Global Chat mein sender ka IGN dikhta hai aur @IGN se player ko tag karne par notification jaata hai\n• Admin panel mein ab Player aur Opponent ke liye 2 alag Score boxes hain" },
+        { date: "27 Nov 2026", title: "Overall / Long / Short Range + Score Diff", text: "• 3 range tabs jode gaye hain aur Winner - Loser score differential se stats calculate hote hain\n• Upload hone wale screenshot par chhota sa real photo date watermark aur Admin/Owner review note joda gaya" }
       ],
       en: [
-        { date: "Nov 28, 2026", title: "Personal DMs, Global @Mentions & Split Score Boxes", text: "• Fixed Personal DMs player list and live 1-on-1 chat threads\n• Global Chat now displays sender IGNs and supports @IGN mentions with instant notifications\n• Added separate Player & Opponent score boxes in Admin panel, custom default silhouette avatars, and smooth FAQ animations" },
-        { date: "Nov 27, 2026", title: "3 Range Tiers, Score Diff & Date Verification", text: "• Added Overall, Long Range, and Short Range tabs using Winner - Loser score differentials\n• Added subtle real-date stamp on uploaded screenshots and Admin/Owner review note" },
-        { date: "Nov 26, 2026", title: "In-App Pinch & Pan Proof Viewer", text: "• Screenshots open inside the app with free pinch/pan zoom instead of opening a separate tab\n• Prevents unwanted full-page zoom and fixed center scaling" }
+        { date: "Nov 29, 2026", title: "12 Emoji Avatars & Profile Avatar Switcher", text: "• Added 12 emoji avatars assigned to players\n• Change your circular avatar anytime right next to your IGN" },
+        { date: "Nov 28, 2026", title: "Personal DMs, Global @Mentions & Split Score Boxes", text: "• Fixed Personal DMs player list and live 1-on-1 chat threads\n• Global Chat now displays sender IGNs and supports @IGN mentions with instant notifications\n• Added separate Player & Opponent score boxes in Admin panel" },
+        { date: "Nov 27, 2026", title: "3 Range Tiers, Score Diff & Date Verification", text: "• Added Overall, Long Range, and Short Range tabs using Winner - Loser score differentials\n• Added subtle real-date stamp on uploaded screenshots and Admin/Owner review note" }
       ]
     };
 
@@ -1345,6 +1384,8 @@
     let currentRange = 'overall'; // 'overall' | 'long' | 'short'
     let selectedPlayer = null;
     let userIgn = "";
+    let userAvatarId = "";
+    let tempSelectedAvatarId = "";
     let isOwner = false;
     let isAdmin = false;
     let latestDetectedPhotoDate = "";
@@ -1729,19 +1770,27 @@
           document.getElementById('forcedIgnModal').classList.remove('hidden');
           document.getElementById('forcedIgnModal').classList.add('flex');
         } else {
-          userIgn = snap.data().ign || user.displayName || "Player";
+          const pData = snap.data();
+          userIgn = pData.ign || user.displayName || "Player";
+          const assignedAvatar = getAvatarById(pData.avatarId, user.uid || userIgn).id;
+          userAvatarId = assignedAvatar;
           const updates = { countryCode: visitorCountry.code, countryName: visitorCountry.name };
-          if (typeof snap.data().rankOrder !== 'number') {
-            updates.rankOrder = snap.data().joinedAt || Date.now();
+          if (!pData.avatarId) {
+            updates.avatarId = assignedAvatar;
+          }
+          if (typeof pData.rankOrder !== 'number') {
+            updates.rankOrder = pData.joinedAt || Date.now();
           }
           await updateDoc(playerRef, updates).catch(() => {});
         }
 
+        const activeAv = getAvatarById(userAvatarId, user.uid || userIgn);
         const badgeText = (user.email || "").toLowerCase() === OWNER_EMAIL.toLowerCase() ? " 👑" : "";
         authArea.innerHTML = `
           <div class="flex items-center gap-1.5">
             <span class="text-xs text-cyan-300 font-semibold hidden md:inline max-w-[90px] truncate">${escapeHtml(userIgn)}${badgeText}</span>
             <button onclick="openIgnModal()" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 border border-cyan-500/30 px-2 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap">✏️ IGN</button>
+            <button onclick="openAvatarModal()" class="bg-slate-800/90 hover:bg-slate-700 text-cyan-200 border border-cyan-500/30 px-2 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap flex items-center gap-1" title="Change Avatar"><span>${activeAv.emoji}</span> <span>Avatar</span></button>
             <button onclick="openLogoutModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer whitespace-nowrap">Logout</button>
           </div>
         `;
@@ -1755,6 +1804,7 @@
       } else {
         isOwner = false;
         isAdmin = false;
+        userAvatarId = "";
         applyRolePermissions();
         const loginLabel = (uiText[currentLang] || uiText.en).loginBtn;
         authArea.innerHTML = `<button id="loginBtn" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-3 py-1.5 rounded-xl text-[11px] transition cursor-pointer whitespace-nowrap">${loginLabel}</button>`;
@@ -1772,14 +1822,16 @@
       const ign = document.getElementById('forcedIgnInput').value.trim();
       if (!ign) return;
       userIgn = ign;
+      const randomAvatar = getRandomAvatarId(currentUser.uid + "_" + Date.now());
+      userAvatarId = randomAvatar;
       const nowTs = Date.now();
       await setDoc(doc(db, "players", currentUser.uid), {
         uid: currentUser.uid,
         name: currentUser.displayName || "Player",
         ign: userIgn,
+        avatarId: randomAvatar,
         countryCode: visitorCountry.code,
         countryName: visitorCountry.name,
-        photo: DEFAULT_FC_AVATAR,
         matchesWon: 0,
         overallDiff: 0,
         longRangeDiff: 0,
@@ -1798,7 +1850,11 @@
       try {
         const snap = await getDocs(collection(db, "players"));
         allPlayers = [];
-        snap.forEach(d => allPlayers.push({ id: d.id, ...d.data() }));
+        snap.forEach(d => {
+          const data = d.data();
+          const avId = getAvatarById(data.avatarId, d.id || data.ign || data.name || "").id;
+          allPlayers.push({ id: d.id, ...data, avatarId: avId });
+        });
         buildLiveTicker();
         renderLeaderboard();
         if (!document.getElementById('ownerModal').classList.contains('hidden')) {
@@ -2102,7 +2158,7 @@
         return `
           <div onclick="openDmWithUser('${player.id}', '${escapeHtml(pIgn)}')" class="px-3.5 py-3 hover:bg-slate-800/50 cursor-pointer transition flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${DEFAULT_FC_AVATAR}" class="w-9 h-9 rounded-full border border-slate-700 object-cover flex-shrink-0" />
+              ${renderAvatarCircleHtml(player, "w-9 h-9 text-lg")}
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span class="text-xs">${pFlag}</span>
@@ -2558,7 +2614,7 @@
           <div onclick="openPlayer('${p.id}')" class="grid grid-cols-12 items-center px-3.5 py-3 hover:bg-slate-800/40 cursor-pointer transition">
             <div class="col-span-2 font-bold text-xs ${i < 3 && currentMainTab === 'ranked' ? 'text-cyan-400' : 'text-slate-400'}">${rankBadge}</div>
             <div class="${isAdmin ? 'col-span-6' : 'col-span-7'} flex items-center gap-2 min-w-0">
-              <img src="${DEFAULT_FC_AVATAR}" class="w-8 h-8 rounded-full border border-slate-700 object-cover flex-shrink-0 shadow-sm" />
+              ${renderAvatarCircleHtml(p, "w-8 h-8 text-base")}
               <div class="truncate">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs">${pFlag}</span>
@@ -2608,6 +2664,52 @@
       }
     };
 
+    window.openAvatarModal = () => {
+      if (!currentUser) return;
+      tempSelectedAvatarId = getAvatarById(userAvatarId, currentUser.uid || userIgn).id;
+      renderAvatarPickerGrid();
+      document.getElementById('avatarModal').classList.remove('hidden');
+      document.getElementById('avatarModal').classList.add('flex');
+    };
+
+    function renderAvatarPickerGrid() {
+      const grid = document.getElementById('avatarPickerGrid');
+      if (!grid) return;
+      grid.innerHTML = EMOJI_AVATARS.map(av => {
+        const isSelected = av.id === tempSelectedAvatarId;
+        const ringCls = isSelected
+          ? "border-cyan-400 ring-2 ring-cyan-400/60 bg-slate-800 scale-105"
+          : "border-slate-700/80 bg-slate-900/80 hover:border-slate-500";
+        return `
+          <button type="button" onclick="selectAvatarOption('${av.id}')" class="flex flex-col items-center gap-1 p-2 rounded-2xl border ${ringCls} transition cursor-pointer">
+            <span class="w-11 h-11 rounded-full bg-gradient-to-br ${av.bg} border flex items-center justify-center text-2xl">${av.emoji}</span>
+            <span class="text-[10px] font-semibold text-slate-300 truncate w-full text-center">${escapeHtml(av.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectAvatarOption = (avatarId) => {
+      tempSelectedAvatarId = avatarId;
+      renderAvatarPickerGrid();
+    };
+
+    window.saveSelectedAvatar = async () => {
+      if (!currentUser || !tempSelectedAvatarId) return;
+      const btn = document.getElementById('saveAvatarBtn');
+      if (btn) { btn.disabled = true; btn.innerText = "Saving..."; }
+      try {
+        await updateDoc(doc(db, "players", currentUser.uid), { avatarId: tempSelectedAvatarId });
+        userAvatarId = tempSelectedAvatarId;
+        closeModal('avatarModal');
+        await loadLeaderboard();
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Save Avatar"; }
+      }
+    };
+
     window.openIgnModal = () => {
       document.getElementById('newIgnInput').value = userIgn;
       document.getElementById('ignModal').classList.remove('hidden');
@@ -2630,7 +2732,8 @@
     window.openPlayer = (id) => {
       selectedPlayer = allPlayers.find(p => p.id === id);
       if (!selectedPlayer) return;
-      document.getElementById('modalAvatar').src = DEFAULT_FC_AVATAR;
+      const wrap = document.getElementById('modalAvatarWrap');
+      if (wrap) wrap.innerHTML = renderAvatarCircleHtml(selectedPlayer, "w-11 h-11 text-xl");
       document.getElementById('modalName').innerText = selectedPlayer.ign || selectedPlayer.name;
       const pFlag = selectedPlayer.countryCode ? countryCodeToFlag(selectedPlayer.countryCode) : '🇮🇳';
       const pCountry = selectedPlayer.countryName || 'India';
