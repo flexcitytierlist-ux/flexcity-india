@@ -289,7 +289,7 @@
           <div id="faq2Ans" class="faq-collapse">
             <div class="faq-collapse-inner">
               <div class="px-3.5 pb-3 text-xs text-slate-300 leading-relaxed border-t border-slate-800/60 pt-2">
-                Matches are scored by score differential (Winner Score minus Loser Score) across Overall, Long Range, and Short Range. Lower-ranked winners can also swap ranks and reset the loser's streak upon approval.
+                Beating a higher-ranked player advances you to their spot and shifts them down. Score differential is tracked across Overall, Long Range, and Short Range and used when range split / tie cases apply.
               </div>
             </div>
           </div>
@@ -317,7 +317,7 @@
           <div id="faq4Ans" class="faq-collapse">
             <div class="faq-collapse-inner">
               <div class="px-3.5 pb-3 text-xs text-slate-300 leading-relaxed border-t border-slate-800/60 pt-2">
-                Admins enter the player and opponent scores when approving a proof, and it appears on the player's verified match screenshots as well as the top live ticker.
+                Admins enter the player and opponent scores when approving a proof, and it appears on the player's verified match screenshots along with the photo date and live ticker.
               </div>
             </div>
           </div>
@@ -790,7 +790,7 @@
         <div id="adminRulesHeading" class="text-[11px] font-bold text-amber-400">📜 Admin Rules:</div>
         <ul id="adminRulesList" class="text-[11px] text-slate-300 space-y-1 list-disc list-inside leading-relaxed">
           <li>Approve only clear chat screenshots with opponent agreement.</li>
-          <li>Score differential (Winner - Loser) updates Overall, Long Range, and Short Range scores.</li>
+          <li>Score differential (Winner - Loser) updates Overall, Long Range, and Short Range stats.</li>
         </ul>
       </div>
 
@@ -1063,7 +1063,7 @@
         installPillText: isIosDevice ? "Add to Home Screen" : "Install App",
         notifBannerText: "DM aur updates ke liye notifications allow kar dijiye!",
         descTitle: "Yeh Kya Hai?",
-        descText: "Yeh Flex City ka community leaderboard hai jahan Long Range aur Short Range 1v1 duels, score differential, rank swaps aur country/global rankings track hote hain.",
+        descText: "Yeh Flex City ka community leaderboard hai jahan Long Range aur Short Range 1v1 duels, rank progression, same-range proof updates aur country/global rankings track hote hain.",
         rulesHeading: "📜 Proof & Challenge Rules:",
         rulesHtml: `
           <li><strong>Chat Screenshot:</strong> Aisa chat screenshot daalein jisme opponent match result par agree kare.</li>
@@ -1093,7 +1093,7 @@
         submitProofBtn: "Proof Bhejein",
         whatsNewModalTitle: "✨ What's New",
         faqTitle: "FAQ",
-        faqSub: "Score differential, Long/Short Range aur rank swaps ke baare mein quick answers.",
+        faqSub: "Rank progression, same-range proofs aur photo date ke baare mein quick answers.",
         logoutModalTitle: "Logout karna hai?",
         logoutModalSub: "Logout ke baad aap proof submit ya chat nahi kar payenge jab tak wapas login na karein.",
         adminModalTitle: "🛡️ Admin Panel",
@@ -1101,7 +1101,7 @@
         adminRulesHeading: "📜 Admin Rules:",
         adminRulesHtml: `
           <li>Sirf clear chat screenshot aur opponent agreement wale proof approve karein.</li>
-          <li>Score differential (Player - Opponent) Overall, Long Range aur Short Range mein jurega.</li>
+          <li>Upar wale player ko beat karne par rank aage badhta hai aur same range mein naya proof purane ko replace karta hai.</li>
         `,
         ownerSubText: "Admins aur players manage kijiye.",
         manageAdminsTitle: "🛡️ Admins",
@@ -1126,7 +1126,7 @@
         installPillText: isIosDevice ? "Add to Home Screen" : "Install App",
         notifBannerText: "Enable notifications for instant DM & match alerts!",
         descTitle: "What is this?",
-        descText: "Official Flex City community leaderboard tracking Long Range and Short Range 1v1 PvP duels, score differentials, rank swaps, and regional/global rankings.",
+        descText: "Official Flex City community leaderboard tracking Long Range and Short Range 1v1 PvP duels, rank progression, same-range proof updates, and regional/global rankings.",
         rulesHeading: "📜 Proof & Challenge Rules:",
         rulesHtml: `
           <li><strong>Chat Screenshot:</strong> Upload a chat screenshot showing opponent agreement on the match result.</li>
@@ -1156,7 +1156,7 @@
         submitProofBtn: "Submit Proof",
         whatsNewModalTitle: "✨ What's New",
         faqTitle: "FAQ",
-        faqSub: "Quick answers about score differentials, modes, and rank swaps.",
+        faqSub: "Quick answers about rank progression, same-range proofs, and photo dates.",
         logoutModalTitle: "Log out?",
         logoutModalSub: "You won't be able to submit proofs or send messages until you log back in.",
         adminModalTitle: "🛡️ Admin Panel",
@@ -1164,7 +1164,7 @@
         adminRulesHeading: "📜 Admin Rules:",
         adminRulesHtml: `
           <li>Approve only clear chat screenshots with opponent agreement.</li>
-          <li>Score differential (Player - Opponent) updates Overall, Long Range, and Short Range stats.</li>
+          <li>Beating higher-ranked players advances rank; winning again in the same range replaces the prior same-range proof.</li>
         `,
         ownerSubText: "Manage Admins and player stats.",
         manageAdminsTitle: "🛡️ Admins",
@@ -1185,14 +1185,14 @@
 
     const whatsNewData = {
       hinglish: [
+        { date: "30 Nov 2026", title: "Beating Rank Leap, Same-Range Replace & Photo Date", text: "• Upar wale player ko beat karne par rank aage badhta hai aur beaten player 1 kadam neeche shift hota hai\n• Same opponent aur same range mein dobara jeetne par purani photo/score hat kar latest lagti hai\n• Approved proof par photo/gallery ki date show hoti hai" },
         { date: "29 Nov 2026", title: "12 Emoji Avatars & Instant Avatar Switcher", text: "• Har player ko 12 emoji avatars mein se avatar milta hai\n• IGN ke bagal mein Avatar button se apna gol avatar kabhi bhi badal sakte hain" },
-        { date: "28 Nov 2026", title: "Personal DMs, Global @Mentions & Split Score Inputs", text: "• Personal DMs list aur direct message thread fix kar diya gaya gaya hai\n• Global Chat mein sender ka IGN dikhta hai aur @IGN se player ko tag karne par notification jaata hai\n• Admin panel mein ab Player aur Opponent ke liye 2 alag Score boxes hain" },
-        { date: "27 Nov 2026", title: "Overall / Long / Short Range + Score Diff", text: "• 3 range tabs jode gaye hain aur Winner - Loser score differential se stats calculate hote hain\n• Upload hone wale screenshot par chhota sa real photo date watermark aur Admin/Owner review note joda gaya" }
+        { date: "28 Nov 2026", title: "Personal DMs, Global @Mentions & Split Score Inputs", text: "• Personal DMs list aur direct message thread fix kar diya gaya gaya hai\n• Global Chat mein sender ka IGN dikhta hai aur @IGN se player ko tag karne par notification jaata hai" }
       ],
       en: [
+        { date: "Nov 30, 2026", title: "Rank Leap on Beat, Same-Range Replace & Photo Date", text: "• Beating a higher-ranked player advances you to their spot and shifts them down\n• Winning again against the same opponent in the same range replaces the earlier proof/score\n• Approved proofs display the photo/gallery date" },
         { date: "Nov 29, 2026", title: "12 Emoji Avatars & Profile Avatar Switcher", text: "• Added 12 emoji avatars assigned to players\n• Change your circular avatar anytime right next to your IGN" },
-        { date: "Nov 28, 2026", title: "Personal DMs, Global @Mentions & Split Score Boxes", text: "• Fixed Personal DMs player list and live 1-on-1 chat threads\n• Global Chat now displays sender IGNs and supports @IGN mentions with instant notifications\n• Added separate Player & Opponent score boxes in Admin panel" },
-        { date: "Nov 27, 2026", title: "3 Range Tiers, Score Diff & Date Verification", text: "• Added Overall, Long Range, and Short Range tabs using Winner - Loser score differentials\n• Added subtle real-date stamp on uploaded screenshots and Admin/Owner review note" }
+        { date: "Nov 28, 2026", title: "Personal DMs, Global @Mentions & Split Score Boxes", text: "• Fixed Personal DMs player list and live 1-on-1 chat threads\n• Global Chat now displays sender IGNs and supports @IGN mentions with instant notifications" }
       ]
     };
 
@@ -2202,7 +2202,6 @@
         (m.senderUid === activeDmPartner.uid && m.receiverUid === currentUser.uid)
       );
 
-      // Mark unread incoming DMs as read
       msgs.forEach(m => {
         if (m.receiverUid === currentUser.uid && !m.read) {
           updateDoc(doc(db, "direct_messages", m.id), { read: true }).catch(() => {});
@@ -2545,24 +2544,42 @@
     }
 
     function getOrderedRankedPlayers(regionMode = 'global', rangeMode = 'overall') {
-      return allPlayers
-        .filter(p => {
-          const matches = p.matchesWon || 0;
-          if (matches <= 0) return false;
-          if (regionMode === 'local') {
-            const effectiveCode = (p.countryCode || '').toUpperCase() || 'IN';
-            return effectiveCode === visitorCountry.code;
+      const filtered = allPlayers.filter(p => {
+        const matches = p.matchesWon || 0;
+        if (matches <= 0) return false;
+        if (regionMode === 'local') {
+          const effectiveCode = (p.countryCode || '').toUpperCase() || 'IN';
+          return effectiveCode === visitorCountry.code;
+        }
+        return true;
+      });
+
+      // Primary order: rankOrder (ascending: lower rankOrder = higher rank).
+      // Also enforce head-to-head dominance: if player B directly beat player A and B was placed below A, B moves ahead of A.
+      const ordered = [...filtered].sort((a, b) => {
+        const ra = typeof a.rankOrder === 'number' ? a.rankOrder : (a.joinedAt || 0);
+        const rb = typeof b.rankOrder === 'number' ? b.rankOrder : (b.joinedAt || 0);
+        if (ra !== rb) return ra - rb;
+        return getPlayerTierDiff(b, rangeMode) - getPlayerTierDiff(a, rangeMode);
+      });
+
+      for (let i = 0; i < ordered.length; i++) {
+        for (let j = i + 1; j < ordered.length; j++) {
+          const upper = ordered[i];
+          const lower = ordered[j];
+          const lowerBeatenIds = Array.isArray(lower.beatenPlayerIds) ? lower.beatenPlayerIds : [];
+          const lowerBeatenNames = Array.isArray(lower.beatenPlayerNames) ? lower.beatenPlayerNames.map(x => String(x).toLowerCase()) : [];
+          const upperName = String(upper.ign || upper.name || "").trim().toLowerCase();
+          if (lowerBeatenIds.includes(upper.id) || (upperName && lowerBeatenNames.includes(upperName))) {
+            ordered.splice(j, 1);
+            ordered.splice(i, 0, lower);
+            i = -1;
+            break;
           }
-          return true;
-        })
-        .sort((a, b) => {
-          const diffA = getPlayerTierDiff(a, rangeMode);
-          const diffB = getPlayerTierDiff(b, rangeMode);
-          if (diffB !== diffA) return diffB - diffA;
-          const ra = typeof a.rankOrder === 'number' ? a.rankOrder : (a.joinedAt || 0);
-          const rb = typeof b.rankOrder === 'number' ? b.rankOrder : (b.joinedAt || 0);
-          return ra - rb;
-        });
+        }
+      }
+
+      return ordered;
     }
 
     function renderLeaderboard() {
@@ -2793,19 +2810,23 @@
       if (proofs.length === 0) {
         proofContainer.innerHTML = `<p class="text-[11px] text-slate-500 bg-slate-900/40 p-4 rounded-xl text-center">No screenshots yet.</p>`;
       } else {
-        proofContainer.innerHTML = proofs.map(pr => `
+        proofContainer.innerHTML = proofs.map(pr => {
+          const photoDateLabel = pr.detectedPhotoDate || formatDateDDMMYYYY(pr.timestamp);
+          return `
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
             <div class="flex justify-between items-center text-[11px] gap-2 flex-wrap">
               <div class="text-white font-semibold flex items-center gap-1.5 flex-wrap">
                 <span>vs <span class="text-cyan-300">${escapeHtml(pr.opponent)}</span></span>
                 ${pr.category ? `<span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded text-[9px] font-bold">${escapeHtml(pr.category)}</span>` : ''}
                 ${pr.score ? `<span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px] font-bold">Score: ${escapeHtml(pr.score)}</span>` : ''}
+                <span class="bg-slate-800 text-slate-300 border border-slate-700 px-1.5 py-0.5 rounded text-[9px] font-semibold">📅 ${escapeHtml(photoDateLabel)}</span>
               </div>
               ${isAdmin ? `<button onclick="deletePlayerProof('${selectedPlayer.id}', ${pr.originalIndex})" class="bg-red-500/20 hover:bg-red-500/40 text-red-400 border border-red-500/30 px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer">Delete</button>` : ''}
             </div>
             <img onclick="openPlayerProofByIndex('${selectedPlayer.id}', ${pr.originalIndex})" src="${pr.url}" class="w-full h-36 rounded-lg object-cover border border-slate-800 cursor-pointer" alt="Match Proof" />
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
     }
 
@@ -3220,19 +3241,44 @@
           )
         );
 
-        const isShort = (s.category || "").toLowerCase().includes("short");
+        const rangeCategory = s.category || "Long Range";
+        const isShort = rangeCategory.toLowerCase().includes("short");
+        const photoDate = s.detectedPhotoDate || formatDateDDMMYYYY(s.createdAt);
 
-        let proofs = winner.proofs || [];
-        proofs.unshift({
+        // Replace previous proof against same opponent in the SAME range
+        let existingProofs = [...(winner.proofs || [])];
+        const sameRangeIdx = existingProofs.findIndex(pr =>
+          (pr.opponent || "").trim().toLowerCase() === normalizedOpp &&
+          (pr.category || "Long Range").trim().toLowerCase() === rangeCategory.trim().toLowerCase()
+        );
+
+        let replacedOldDiff = 0;
+        let replacedWasShort = isShort;
+
+        const newProofEntry = {
           opponent: s.opponent,
-          category: s.category || "Long Range",
+          category: rangeCategory,
           score: matchScore,
           diff: diffPoints,
-          detectedPhotoDate: s.detectedPhotoDate || "",
+          detectedPhotoDate: photoDate,
           url: s.screenshotUrl || "",
           timestamp: Date.now()
-        });
-        if (proofs.length > 15) proofs = proofs.slice(0, 15);
+        };
+
+        if (sameRangeIdx !== -1) {
+          const oldPr = existingProofs[sameRangeIdx];
+          replacedOldDiff = typeof oldPr.diff === 'number' ? oldPr.diff : parseScoreDiff(oldPr.score);
+          replacedWasShort = (oldPr.category || "Long Range").toLowerCase().includes("short");
+          existingProofs.splice(sameRangeIdx, 1);
+          existingProofs.unshift(newProofEntry);
+        } else {
+          existingProofs.unshift(newProofEntry);
+        }
+        if (existingProofs.length > 15) existingProofs = existingProofs.slice(0, 15);
+
+        // Track head-to-head wins & move winner above beaten player (beaten player steps down 1 rank)
+        const beatenPlayerIds = [...new Set([...(winner.beatenPlayerIds || []), ...(loser ? [loser.id] : [])])];
+        const beatenPlayerNames = [...new Set([...(winner.beatenPlayerNames || []), ...(s.opponent ? [s.opponent.trim()] : [])])];
 
         const winnerOrder = typeof winner.rankOrder === 'number' ? winner.rankOrder : (winner.joinedAt || Date.now());
         let nextWinnerOrder = winnerOrder;
@@ -3251,7 +3297,8 @@
               ? (typeof belowLoser.rankOrder === 'number' ? belowLoser.rankOrder : (belowLoser.joinedAt || loserOrder + 1000))
               : loserOrder + 1000;
 
-            nextWinnerOrder = loserOrder;
+            // Winner takes target's rankOrder; beaten player shifts 1 step down
+            nextWinnerOrder = loserOrder - 0.5;
             const nextLoserOrder = Math.min(winnerOrder, (loserOrder + belowOrder) / 2);
 
             await updateDoc(doc(db, "players", loser.id), {
@@ -3267,18 +3314,31 @@
         const prevShort = typeof winner.shortRangeDiff === 'number' ? winner.shortRangeDiff : 0;
         const prevOverall = typeof winner.overallDiff === 'number' ? winner.overallDiff : (prevLong + prevShort);
 
-        const nextLong = prevLong + (isShort ? 0 : diffPoints);
-        const nextShort = prevShort + (isShort ? diffPoints : 0);
-        const nextOverall = prevOverall + diffPoints;
+        const adjustedLong = sameRangeIdx !== -1
+          ? Math.max(0, prevLong - (replacedWasShort ? 0 : replacedOldDiff))
+          : prevLong;
+        const adjustedShort = sameRangeIdx !== -1
+          ? Math.max(0, prevShort - (replacedWasShort ? replacedOldDiff : 0))
+          : prevShort;
+        const adjustedOverall = sameRangeIdx !== -1
+          ? Math.max(0, prevOverall - replacedOldDiff)
+          : prevOverall;
+
+        const nextLong = adjustedLong + (isShort ? 0 : diffPoints);
+        const nextShort = adjustedShort + (isShort ? diffPoints : 0);
+        const nextOverall = adjustedOverall + diffPoints;
+        const nextMatchesWon = sameRangeIdx !== -1 ? (winner.matchesWon || 0) : ((winner.matchesWon || 0) + 1);
 
         await updateDoc(doc(db, "players", winner.id), {
-          proofs,
-          matchesWon: (winner.matchesWon || 0) + 1,
+          proofs: existingProofs,
+          matchesWon: nextMatchesWon,
           overallDiff: nextOverall,
           longRangeDiff: nextLong,
           shortRangeDiff: nextShort,
           streak: (winner.streak || 0) + 1,
           rankOrder: nextWinnerOrder,
+          beatenPlayerIds,
+          beatenPlayerNames,
           countryCode: s.countryCode || winner.countryCode || 'IN',
           countryName: s.countryName || winner.countryName || 'India'
         });
