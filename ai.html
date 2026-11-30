@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flex City AI — Doubt & Rules Assistant</title>
+  <title>Flex City AI — Assistant</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -14,168 +14,108 @@
       --muted: #93a2bd;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
-      --bot-bubble: #172033;
-      --user-bubble: #2563eb;
+      --bot: #172033;
+      --user: #2563eb;
+      --danger: #ef4444;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #2563eb, #38bdf8);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      color: #fff;
-      font-size: 15px;
-    }
-
-    .title-wrap h1 {
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .title-wrap p {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .back-link {
-      text-decoration: none;
-      color: var(--text);
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      transition: background 0.15s ease;
-    }
-
-    .back-link:hover {
-      background: #222d44;
-    }
-
-    main {
-      flex: 1;
-      max-width: 900px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 20px 16px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-    }
-
-    .message {
-      max-width: 82%;
-      padding: 12px 15px;
-      border-radius: 14px;
-      font-size: 14.5px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-
-    .message.bot {
-      align-self: flex-start;
-      background: var(--bot-bubble);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .message.user {
-      align-self: flex-end;
-      background: var(--user-bubble);
-      color: #ffffff;
-    }
-
-    .message.status {
-      color: var(--muted);
-      font-style: italic;
-    }
-
-    .composer-wrap {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 14px 16px;
-    }
-
-    .composer {
-      max-width: 900px;
-      margin: 0 auto;
-      display: flex;
       gap: 10px;
-      align-items: center;
     }
 
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: grid; place-items: center; font-weight: 700; color: #fff;
+    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+    .btn:hover { background: #222d44; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover { background: var(--accent-hover); }
+    .btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+
+    /* Login Gate */
+    #loginGate {
+      flex: 1; display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .gate-card {
+      max-width: 420px; width: 100%; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px; text-align: center; display: flex; flex-direction: column; gap: 14px;
+    }
+    .gate-card p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .gate-inputs { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+    .gate-inputs input {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 8px; font-size: 14px;
+    }
+
+    /* App Layout */
+    #appShell {
+      flex: 1; display: none; min-height: 0;
+    }
+    .layout {
+      display: grid; grid-template-columns: 270px 1fr; width: 100%; height: 100%; min-height: 0;
+    }
+
+    aside {
+      background: var(--panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; min-height: 0; padding: 12px; gap: 10px;
+    }
+    .side-top { display: flex; gap: 8px; }
+    .side-top .btn { flex: 1; text-align: center; }
+    .side-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .chat-item {
+      padding: 9px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid transparent;
+      cursor: pointer; font-size: 13px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .chat-item.active { border-color: var(--accent); background: #1d2942; }
+    .chat-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .chat-item-meta { font-size: 11px; color: var(--muted); }
+
+    .chat-pane { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+    #messages {
+      flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      max-width: 920px; width: 100%; margin: 0 auto;
+    }
+    .msg {
+      max-width: 82%; padding: 11px 14px; border-radius: 13px; font-size: 14px; line-height: 1.5;
+      white-space: pre-wrap; word-wrap: break-word;
+    }
+    .msg.bot { align-self: flex-start; background: var(--bot); border: 1px solid var(--border); }
+    .msg.user { align-self: flex-end; background: var(--user); color: #fff; }
+    .msg.status { color: var(--muted); font-style: italic; }
+
+    .composer-wrap { background: var(--panel); border-top: 1px solid var(--border); padding: 12px 16px; }
+    .composer { max-width: 920px; margin: 0 auto; display: flex; gap: 10px; }
     #promptInput {
-      flex: 1;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      outline: none;
+      flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      padding: 11px 13px; border-radius: 9px; font-size: 14px; outline: none;
     }
-
-    #promptInput:focus {
-      border-color: var(--accent);
-    }
-
+    #promptInput:focus { border-color: var(--accent); }
     #sendBtn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      min-width: 84px;
-      transition: background 0.15s ease, opacity 0.15s ease;
+      background: var(--accent); color: #fff; border: none; border-radius: 9px;
+      padding: 11px 18px; font-size: 14px; font-weight: 600; cursor: pointer; min-width: 82px;
     }
+    #sendBtn:disabled { opacity: 0.65; cursor: not-allowed; }
 
-    #sendBtn:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    #sendBtn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { max-height: 170px; border-right: none; border-bottom: 1px solid var(--border); }
     }
   </style>
 </head>
@@ -183,76 +123,191 @@
   <header>
     <div class="brand">
       <div class="logo">FC</div>
-      <div class="title-wrap">
-        <h1>Flex City AI</h1>
-        <p>Official Leaderboard Doubt &amp; Rules Assistant</p>
+      <div>
+        <h1 style="font-size:15px;">Flex City AI</h1>
+        <p id="userBadge" style="font-size:12px;color:var(--muted);">Guest</p>
       </div>
     </div>
-    <a class="back-link" href="/index.html">&larr; Leaderboard</a>
+    <div class="header-actions">
+      <button id="ownerToggleBtn" class="btn" style="display:none;">All Users Chats (Owner)</button>
+      <button id="logoutBtn" class="btn danger" style="display:none;">Logout</button>
+      <a class="btn" href="/index.html">&larr; Leaderboard</a>
+    </div>
   </header>
 
-  <main id="chatBox">
-    <div class="message bot">Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?</div>
-  </main>
+  <!-- Login Gate -->
+  <section id="loginGate">
+    <div class="gate-card">
+      <h2>Login to Chat with AI</h2>
+      <p>Sign in with your Flex City account to access your chat history and talk with Flex City AI. Inactive past chats are automatically cleaned up after 7 days.</p>
+      <div class="gate-inputs">
+        <input id="loginName" type="text" placeholder="Your Name / Username (e.g. boomcraze)" />
+        <input id="loginEmail" type="email" placeholder="Your Email (e.g. flexcity.tierlist@gmail.com)" />
+      </div>
+      <button id="loginBtn" class="btn primary">Login to Chat with AI</button>
+    </div>
+  </section>
 
-  <div class="composer-wrap">
-    <form class="composer" id="chatForm">
-      <input
-        id="promptInput"
-        type="text"
-        placeholder="Type your question here..."
-        autocomplete="off"
-        required
-      />
-      <button id="sendBtn" type="submit">Send</button>
-    </form>
-  </div>
+  <!-- Main Chat App -->
+  <section id="appShell">
+    <div class="layout">
+      <aside>
+        <div class="side-top">
+          <button id="newChatBtn" class="btn primary">+ New Chat</button>
+        </div>
+        <div id="listTitle" class="side-label">Your Chat History (Auto-deletes after 7d idle)</div>
+        <div id="chatList" class="chat-list"></div>
+      </aside>
+
+      <div class="chat-pane">
+        <div id="messages"></div>
+        <div class="composer-wrap">
+          <form id="chatForm" class="composer">
+            <input id="promptInput" type="text" placeholder="Type your question here..." autocomplete="off" required />
+            <button id="sendBtn" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <script>
-    const chatBox = document.getElementById("chatBox");
+    // Owner emails that can view all users' chats
+    const OWNER_EMAILS = ["flexcity.tierlist@gmail.com", "boomcrazee@gmail.com"];
+    const INACTIVE_DAYS = 7;
+    const INACTIVE_MS = INACTIVE_DAYS * 24 * 60 * 60 * 1000;
+    const COOLDOWN_SECONDS = 3.5;
+
+    const STORAGE_USER_KEY = "flexcity_ai_user_v1";
+    const STORAGE_CHATS_KEY = "flexcity_ai_chats_v1";
+
+    const loginGate = document.getElementById("loginGate");
+    const appShell = document.getElementById("appShell");
+    const loginBtn = document.getElementById("loginBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginName = document.getElementById("loginName");
+    const loginEmail = document.getElementById("loginEmail");
+    const userBadge = document.getElementById("userBadge");
+    const ownerToggleBtn = document.getElementById("ownerToggleBtn");
+    const newChatBtn = document.getElementById("newChatBtn");
+    const listTitle = document.getElementById("listTitle");
+    const chatListEl = document.getElementById("chatList");
+    const messagesEl = document.getElementById("messages");
     const chatForm = document.getElementById("chatForm");
     const promptInput = document.getElementById("promptInput");
     const sendBtn = document.getElementById("sendBtn");
 
-    const COOLDOWN_SECONDS = 3.5;
-    const history = [];
-    let cooldownTimer = null;
+    let currentUser = null;
+    let activeChatId = null;
+    let ownerMode = false;
     let isSending = false;
+    let cooldownTimer = null;
 
-    function appendMessage(role, text, extraClass = "") {
-      const div = document.createElement("div");
-      div.className = `message ${role} ${extraClass}`.trim();
-      div.textContent = text;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      return div;
+    function isOwner(user) {
+      return Boolean(user && user.email && OWNER_EMAILS.includes(user.email.toLowerCase().trim()));
     }
 
-    function localFallbackAnswer(userText) {
-      const q = String(userText || "").toLowerCase();
-      const usesHindi = /[\u0900-\u097F]/.test(userText) || /\b(kya|kaise|kyun|kyu|batao|karo|hain|hai|nahi|rank|proof|rule)\b/i.test(userText);
-
-      if (/rank leap|leap|higher|beat|rank/i.test(q)) {
-        return usesHindi
-          ? "Rank Leap rule ke mutabik: higher-ranked player ko beat karne par winner ko unki rank milti hai aur hara hua player ek rank neeche shift hota hai."
-          : "Rank Leap rule: defeating a higher-ranked player gives the winner their rank, while the defeated player shifts down one rank.";
+    function loadAllChats() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_CHATS_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) {
+        return [];
       }
+    }
 
-      if (/duplicate|same.?range|proof|screenshot|date/i.test(q)) {
-        return usesHindi
-          ? "Same opponent/range ke liye naya valid proof aane par purana duplicate proof replace ho jata hai, aur approved screenshots par photo ki date dikhti hai."
-          : "A newer valid proof for the same opponent/range replaces older duplicate proofs, and approved screenshots show the photo date.";
+    function saveAllChats(chats) {
+      localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
+    }
+
+    // Automatically delete past chats that have been inactive for INACTIVE_DAYS
+    function cleanupInactiveChats() {
+      const now = Date.now();
+      const all = loadAllChats();
+      const active = all.filter((c) => (now - (c.lastActiveAt || c.createdAt || now)) < INACTIVE_MS);
+      if (active.length !== all.length) {
+        saveAllChats(active);
       }
+      return active;
+    }
 
-      if (/owner|boomcraze|discord|latest|feature|update/i.test(q)) {
-        return usesHindi
-          ? "Flex City Leaderboard ke owner BoomCraze (Discord: boomcraze) hain. Latest updates mein messaging system aur Flex City AI shamil hain."
-          : "Flex City Leaderboard is owned by BoomCraze (Discord: boomcraze). Recent updates include the messaging system and Flex City AI.";
+    function ensureUserHasChat() {
+      const chats = cleanupInactiveChats();
+      const mine = chats.filter((c) => c.userId === currentUser.userId);
+      if (mine.length === 0) {
+        const newChat = {
+          id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          userId: currentUser.userId,
+          userName: currentUser.name,
+          userEmail: currentUser.email,
+          title: "New Chat",
+          createdAt: Date.now(),
+          lastActiveAt: Date.now(),
+          messages: [
+            {
+              role: "bot",
+              text: "Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?"
+            }
+          ]
+        };
+        chats.unshift(newChat);
+        saveAllChats(chats);
+        activeChatId = newChat.id;
+      } else if (!mine.some((c) => c.id === activeChatId)) {
+        activeChatId = mine[0].id;
       }
+    }
 
-      return usesHindi
-        ? "Abhi server par thoda load hai. Kripya kuchh seconds baad dobara try karo ya rank, proof, ya owner ke baare mein puchho."
-        : "The server is currently busy. Please wait a few seconds and try again, or ask about rank rules, proof submission, or the owner.";
+    function renderSidebar() {
+      const chats = cleanupInactiveChats().sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
+      const visibleChats = ownerMode && isOwner(currentUser)
+        ? chats
+        : chats.filter((c) => c.userId === currentUser.userId);
+
+      listTitle.textContent = ownerMode && isOwner(currentUser)
+        ? `All Users Chats (${visibleChats.length})`
+        : `Your Chat History (Auto-deletes after ${INACTIVE_DAYS}d idle)`;
+
+      chatListEl.innerHTML = "";
+      visibleChats.forEach((chat) => {
+        const item = document.createElement("div");
+        item.className = `chat-item ${chat.id === activeChatId ? "active" : ""}`;
+        const ownerTag = ownerMode && isOwner(currentUser) ? ` • ${chat.userName} (${chat.userEmail})` : "";
+        const daysLeft = Math.max(1, Math.ceil((INACTIVE_MS - (Date.now() - (chat.lastActiveAt || Date.now()))) / (24 * 60 * 60 * 1000)));
+        item.innerHTML = `
+          <div class="chat-item-title">${escapeHtml(chat.title || "Chat")}${escapeHtml(ownerTag)}</div>
+          <div class="chat-item-meta">${chat.messages.length} msgs • expires in ${daysLeft}d idle</div>
+        `;
+        item.addEventListener("click", () => {
+          activeChatId = chat.id;
+          renderSidebar();
+          renderMessages();
+        });
+        chatListEl.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMessages() {
+      const chats = cleanupInactiveChats();
+      const chat = chats.find((c) => c.id === activeChatId);
+      messagesEl.innerHTML = "";
+      if (!chat) return;
+
+      chat.messages.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.role === "user" ? "user" : "bot"}`;
+        div.textContent = m.text;
+        messagesEl.appendChild(div);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function startCooldown() {
@@ -260,7 +315,6 @@
       let remaining = COOLDOWN_SECONDS;
       sendBtn.disabled = true;
       sendBtn.textContent = `${remaining.toFixed(1)}s`;
-
       cooldownTimer = setInterval(() => {
         remaining = Math.max(0, +(remaining - 0.5).toFixed(1));
         if (remaining <= 0) {
@@ -273,55 +327,164 @@
       }, 500);
     }
 
+    function applyAuthUI() {
+      if (!currentUser) {
+        loginGate.style.display = "flex";
+        appShell.style.display = "none";
+        logoutBtn.style.display = "none";
+        ownerToggleBtn.style.display = "none";
+        userBadge.textContent = "Guest";
+        return;
+      }
+
+      loginGate.style.display = "none";
+      appShell.style.display = "flex";
+      logoutBtn.style.display = "inline-block";
+      userBadge.textContent = `${currentUser.name} (${currentUser.email})${isOwner(currentUser) ? " • Owner" : ""}`;
+      ownerToggleBtn.style.display = isOwner(currentUser) ? "inline-block" : "none";
+
+      ensureUserHasChat();
+      renderSidebar();
+      renderMessages();
+    }
+
+    loginBtn.addEventListener("click", () => {
+      const name = loginName.value.trim();
+      const email = loginEmail.value.trim().toLowerCase();
+      if (!name || !email) {
+        alert("Please enter both your name/username and email to login.");
+        return;
+      }
+      currentUser = {
+        userId: "u_" + btoa(unescape(encodeURIComponent(email))).replace(/=+$/, ""),
+        name,
+        email
+      };
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
+      ownerMode = false;
+      applyAuthUI();
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_USER_KEY);
+      currentUser = null;
+      ownerMode = false;
+      applyAuthUI();
+    });
+
+    ownerToggleBtn.addEventListener("click", () => {
+      ownerMode = !ownerMode;
+      ownerToggleBtn.textContent = ownerMode ? "My Chats Only" : "All Users Chats (Owner)";
+      renderSidebar();
+    });
+
+    newChatBtn.addEventListener("click", () => {
+      if (!currentUser) return;
+      ownerMode = false;
+      ownerToggleBtn.textContent = "All Users Chats (Owner)";
+      const chats = cleanupInactiveChats();
+      const newChat = {
+        id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        userId: currentUser.userId,
+        userName: currentUser.name,
+        userEmail: currentUser.email,
+        title: "New Chat",
+        createdAt: Date.now(),
+        lastActiveAt: Date.now(),
+        messages: [
+          {
+            role: "bot",
+            text: "Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?"
+          }
+        ]
+      };
+      chats.unshift(newChat);
+      saveAllChats(chats);
+      activeChatId = newChat.id;
+      renderSidebar();
+      renderMessages();
+    });
+
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (isSending || sendBtn.disabled) return;
+      if (!currentUser || isSending || sendBtn.disabled) return;
 
       const text = promptInput.value.trim();
       if (!text) return;
 
-      promptInput.value = "";
-      appendMessage("user", text);
-      startCooldown();
+      const chats = cleanupInactiveChats();
+      let chat = chats.find((c) => c.id === activeChatId && c.userId === currentUser.userId);
+      if (!chat) {
+        ensureUserHasChat();
+        return;
+      }
 
-      const thinkingEl = appendMessage("bot", "Thinking...", "status");
+      promptInput.value = "";
+      if (chat.title === "New Chat") {
+        chat.title = text.slice(0, 36);
+      }
+      chat.messages.push({ role: "user", text });
+      chat.lastActiveAt = Date.now();
+      saveAllChats(chats);
+      renderSidebar();
+      renderMessages();
+
+      startCooldown();
       isSending = true;
 
+      const thinkingDiv = document.createElement("div");
+      thinkingDiv.className = "msg bot status";
+      thinkingDiv.textContent = "Thinking...";
+      messagesEl.appendChild(thinkingDiv);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
       try {
+        const historyPayload = chat.messages.slice(-5, -1).map((m) => ({
+          role: m.role === "user" ? "user" : "assistant",
+          text: m.text
+        }));
+
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            message: text,
-            history: history.slice(-8)
-          })
+          body: JSON.stringify({ message: text, history: historyPayload })
         });
-
         const data = await res.json().catch(() => ({}));
-        const reply =
-          res.ok && typeof data.reply === "string" && data.reply.trim()
-            ? data.reply.trim()
-            : localFallbackAnswer(text);
+        const reply = res.ok && data.reply ? String(data.reply).trim() : "Please try again in a few seconds.";
 
-        thinkingEl.classList.remove("status");
-        thinkingEl.textContent = reply;
-
-        history.push({ role: "user", text });
-        history.push({ role: "assistant", text: reply });
+        const updatedChats = cleanupInactiveChats();
+        const target = updatedChats.find((c) => c.id === chat.id);
+        if (target) {
+          target.messages.push({ role: "bot", text: reply });
+          target.lastActiveAt = Date.now();
+          saveAllChats(updatedChats);
+        }
       } catch (_) {
-        const fallback = localFallbackAnswer(text);
-        thinkingEl.classList.remove("status");
-        thinkingEl.textContent = fallback;
-        history.push({ role: "user", text });
-        history.push({ role: "assistant", text: fallback });
+        const updatedChats = cleanupInactiveChats();
+        const target = updatedChats.find((c) => c.id === chat.id);
+        if (target) {
+          target.messages.push({ role: "bot", text: "Connection busy. Please try again in a few seconds." });
+          target.lastActiveAt = Date.now();
+          saveAllChats(updatedChats);
+        }
       } finally {
         isSending = false;
-        if (sendBtn.textContent === "Send") {
-          sendBtn.disabled = false;
-        }
+        if (sendBtn.textContent === "Send") sendBtn.disabled = false;
+        renderSidebar();
+        renderMessages();
         promptInput.focus();
       }
     });
+
+    // Init
+    try {
+      const savedUser = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || "null");
+      if (savedUser && savedUser.userId && savedUser.email) {
+        currentUser = savedUser;
+      }
+    } catch (_) {}
+    cleanupInactiveChats();
+    applyAuthUI();
   </script>
 </body>
 </html>
