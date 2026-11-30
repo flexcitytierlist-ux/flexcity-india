@@ -54,7 +54,11 @@ module.exports = async function handler(req, res) {
   async function callGroq(systemInstruction, historyItems, userMessage) {
     if (!groqKey) return null;
 
-    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    const groqModels = [
+      "openai/gpt-oss-120b",
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant"
+    ];
     const messages = [
       { role: "system", content: systemInstruction },
       ...historyItems.map((item) => ({
