@@ -203,7 +203,7 @@
   </header>
 
   <main class="chat-container" id="chatBox">
-    <div class="msg assistant">Namaste! Main <strong>Flex City AI</strong> hoon. Leaderboard rules, proof submission, rank system, ya website ke kisi bhi feature ke baare mein jo doubt ho, yahan puchho!</div>
+    <div class="msg assistant">Hello! I am <strong>Flex City AI</strong>. How can I help you with leaderboard rules, proof submission, rank system, or website features?</div>
 
     <div class="quick-prompts" id="quickPrompts">
       <button class="chip" type="button" data-q="Leaderboard aur rank system kaise kaam karta hai?">Rank & Leaderboard Rules</button>
@@ -214,7 +214,7 @@
 
   <div class="input-area">
     <form id="chatForm">
-      <input id="userInput" type="text" placeholder="Apna doubt yahan likho..." autocomplete="off" required />
+      <input id="userInput" type="text" placeholder="Type your doubt here..." autocomplete="off" required />
       <button id="sendBtn" type="submit">Send</button>
     </form>
   </div>
@@ -250,7 +250,7 @@
       userInput.disabled = true;
       sendBtn.disabled = true;
 
-      const thinkingEl = appendMessage("assistant", "Flex City AI soch raha hai...");
+      const thinkingEl = appendMessage("assistant", "Flex City AI is thinking...");
 
       try {
         const res = await fetch("/api/chat", {
@@ -263,12 +263,12 @@
         });
 
         const data = await res.json();
-        const reply = data.reply || data.error || "Kuchh error aaya, dobara try karo.";
+        const reply = data.reply || data.error || "Any error just occured, please try again later.";
 
         thinkingEl.textContent = reply;
         history.push({ role: "assistant", text: reply });
       } catch (err) {
-        thinkingEl.textContent = "Network error aaya. Thodi der baad try karo.";
+        thinkingEl.textContent = "Network error, please try again later.";
       } finally {
         userInput.disabled = false;
         sendBtn.disabled = false;
