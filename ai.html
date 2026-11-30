@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flex City AI — Doubt & Rules Assistant</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --panel-2: #192237;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fc;
+      --muted: #9aa6bf;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --user-bg: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #182238 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(19, 26, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: font-weight: 700;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .back-link:hover {
+      border-color: var(--accent-2);
+    }
+
+    .chat-container {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--accent-2);
+      background: var(--panel-2);
+    }
+
+    .msg {
+      max-width: 82%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .input-area {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto 18px;
+      padding: 0 16px;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px;
+      border-radius: 14px;
+    }
+
+    input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 14px;
+      padding: 8px 10px;
+    }
+
+    button[type="submit"] {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">FC</div>
+      <div>
+        <h1>Flex City AI</h1>
+        <p>Official Leaderboard Doubt & Rules Assistant</p>
+      </div>
+    </div>
+    <a class="back-link" href="./index.html">← Leaderboard</a>
+  </header>
+
+  <main class="chat-container" id="chatBox">
+    <div class="msg assistant">Namaste! Main <strong>Flex City AI</strong> hoon. Leaderboard rules, proof submission, rank system, ya website ke kisi bhi feature ke baare mein jo doubt ho, yahan puchho!</div>
+
+    <div class="quick-prompts" id="quickPrompts">
+      <button class="chip" type="button" data-q="Leaderboard aur rank system kaise kaam karta hai?">Rank & Leaderboard Rules</button>
+      <button class="chip" type="button" data-q="Proof submit karne ke kya rules aur limits hain?">Proof Rules & Limits</button>
+      <button class="chip" type="button" data-q="Website pe messaging aur baaki features kaise use karein?">Features & Chat</button>
+    </div>
+  </main>
+
+  <div class="input-area">
+    <form id="chatForm">
+      <input id="userInput" type="text" placeholder="Apna doubt yahan likho..." autocomplete="off" required />
+      <button id="sendBtn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const quickPrompts = document.getElementById("quickPrompts");
+
+    const history = [];
+
+    function appendMessage(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      return div;
+    }
+
+    async function sendMessage(text) {
+      const cleanText = text.trim();
+      if (!cleanText) return;
+
+      if (quickPrompts) quickPrompts.remove();
+
+      appendMessage("user", cleanText);
+      history.push({ role: "user", text: cleanText });
+
+      userInput.value = "";
+      userInput.disabled = true;
+      sendBtn.disabled = true;
+
+      const thinkingEl = appendMessage("assistant", "Flex City AI soch raha hai...");
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: cleanText,
+            history: history.slice(-10)
+          })
+        });
+
+        const data = await res.json();
+        const reply = data.reply || data.error || "Kuchh error aaya, dobara try karo.";
+
+        thinkingEl.textContent = reply;
+        history.push({ role: "assistant", text: reply });
+      } catch (err) {
+        thinkingEl.textContent = "Network error aaya. Thodi der baad try karo.";
+      } finally {
+        userInput.disabled = false;
+        sendBtn.disabled = false;
+        userInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(userInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendMessage(chip.dataset.q);
+      });
+    });
+  </script>
+</body>
+</html>
