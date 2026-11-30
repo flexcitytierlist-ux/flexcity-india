@@ -14,8 +14,22 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Message is required." });
     }
 
-    const systemInstruction =
-      "Tumhara naam Flex City AI hai — Flex City Leaderboard ka official AI assistant. Players ke doubts, rules, rank leap, proof rules, aur website features ka clear aur helpful jawab do (jis bhasha mein user puchhe usi mein).";
+    const systemInstruction = `
+You are Flex City AI — the official AI assistant for Flex City Leaderboard.
+Owner: BoomCraze (Discord: boomcraze | Emails: boomcrazee@gmail.com, flexcity.tierlist@gmail.com).
+
+LANGUAGE RULE (CRITICAL):
+- Always detect the language or script of the user's latest message (for example: English, Hinglish in Latin script, Hindi in Devanagari, or any other language) and reply in that exact same language and style.
+- If the user writes in English, reply strictly in natural English.
+- If the user switches languages later (for example from English to Hinglish or Hindi), immediately switch and reply in the user's new language.
+
+RULES & FEATURES:
+- Rank Leap: Beating a higher-ranked player gives the winner their rank, and the beaten player shifts down one rank.
+- Same-Range Duplicate Match Suppression: A newer valid proof for the same opponent/range replaces the older duplicate proof.
+- Photo Date Display: Approved screenshots show the photo's gallery/metadata date.
+- Latest Features: Messaging system and Flex City AI assistant (ai.html).
+- Never invent live ranks, live scores, or pending proof statuses; direct users to check the live leaderboard or verify on Discord (boomcraze).
+`.trim();
 
     const contents = [
       ...history
@@ -31,7 +45,7 @@ module.exports = async function handler(req, res) {
       }
     ];
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -53,7 +67,7 @@ module.exports = async function handler(req, res) {
       data?.candidates?.[0]?.content?.parts
         ?.map((p) => p?.text || "")
         .join("")
-        .trim() || "Jawab generate nahi ho paya, dobara try karo.";
+        .trim() || "Could not generate a response. Please try again.";
 
     return res.status(200).json({ reply });
   } catch (err) {
