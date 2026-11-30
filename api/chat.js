@@ -3,17 +3,14 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is missing on Vercel." });
+  const groqKey = process.env.GROQ_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (!groqKey && !geminiKey) {
+    return res.status(500).json({ error: "GROQ_API_KEY or GEMINI_API_KEY is missing on Vercel." });
   }
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const models = [
-    "gemini-3.8-flash",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash"
-  ];
 
   function buildFallbackReply(userText) {
     const q = String(userText || "").toLowerCase();
@@ -21,25 +18,143 @@ module.exports = async function handler(req, res) {
 
     if (/rank leap|leap|higher|beat|up.*rank|rank.*up/i.test(q)) {
       return isHindi
-        ? "Rank Leap rule ke mutabik: agar koi player apne se higher-ranked player ko beat karta hai, toh winner ko uski rank milti hai aur hara hua player ek rank neeche shift hota hai. (AI server abhi busy hai, isliye basic rule summary di gayi hai.)"
-        : "Rank Leap rule: defeating a higher-ranked player gives the winner their rank, while the defeated player shifts down one rank. (AI servers are currently busy, so this is a quick rule summary.)";
+        ? "Rank Leap rule ke mutabik: higher-ranked player ko beat karne par winner ko unki rank milti hai aur hara hua player ek rank neeche shift hota hai."
+        : "Rank Leap rule: defeating a higher-ranked player gives the winner their rank, while the defeated player shifts down one rank.";
     }
 
     if (/duplicate|same.?range|proof|screenshot|date/i.test(q)) {
       return isHindi
-        ? "Proof & Duplicate rules: Same opponent/range ke liye naya valid proof aane par purana duplicate proof suppress/replace ho jata hai, aur approved screenshots par photo ki date dikhti hai. (AI abhi high load par hai.)"
-        : "Proof & duplicate rules: a newer valid proof for the same opponent/range replaces older duplicate proofs, and approved screenshots display the photo date. (AI is currently experiencing high load.)";
+        ? "Same opponent/range ke liye naya valid proof aane par purana duplicate proof replace ho jata hai, aur approved screenshots par photo ki date dikhti hai."
+        : "A newer valid proof for the same opponent/range replaces older duplicate proofs, and approved screenshots show the photo date.";
     }
 
     if (/latest|new|feature|update|owner|boomcraze|discord/i.test(q)) {
       return isHindi
-        ? "Flex City Leaderboard ke owner BoomCraze (Discord: boomcraze) hain. Latest updates mein messaging system aur Flex City AI shamil hain. (AI abhi busy hai, thodi der baad dobara puchho.)"
-        : "Flex City Leaderboard is owned by BoomCraze (Discord: boomcraze). Recent additions include the messaging system and Flex City AI. (AI is busy right now, please try again shortly.)";
+        ? "Flex City Leaderboard ke owner BoomCraze (Discord: boomcraze) hain. Latest updates mein messaging system aur Flex City AI shamil hain."
+        : "Flex City Leaderboard is owned by BoomCraze (Discord: boomcraze). Recent updates include the messaging system and Flex City AI.";
     }
 
     return isHindi
-      ? "Abhi AI servers par kaafi load hai, isliye main poora live jawab nahi de pa raha. 4–5 second ruk kar dobara try karo ya rank/proof/owner ke baare mein puchho."
-      : "AI servers are currently seeing heavy traffic, so a full live response isn't available right this second. Please wait 4–5 seconds and try again.";
+      ? "Abhi dono AI providers par load hai. Kripya kuchh seconds baad dobara try karo ya rank, proof, ya owner ke baare mein puchho."
+      : "Both AI providers are busy right now. Please wait a few seconds and try again, or ask about rank rules, proof submission, or the owner.";
+  }
+
+  function isRetryable(status, msg = "") {
+    return (
+      status === 408 ||
+      status === 429 ||
+      status === 500 ||
+      status === 502 ||
+      status === 503 ||
+      status === 504 ||
+      /high demand|overloaded|quota|rate limit|busy|unavailable|try again/i.test(msg)
+    );
+  }
+
+  async function callGroq(systemInstruction, historyItems, userMessage) {
+    if (!groqKey) return null;
+
+    const groqModels = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+    const messages = [
+      { role: "system", content: systemInstruction },
+      ...historyItems.map((item) => ({
+        role: item.role === "assistant" || item.role === "model" ? "assistant" : "user",
+        content: item.text.trim()
+      })),
+      { role: "user", content: userMessage.trim() }
+    ];
+
+    for (const model of groqModels) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        try {
+          const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${groqKey}`
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: 0.6,
+              max_tokens: 650
+            })
+          });
+          clearTimeout(timer);
+
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            const reply = data?.choices?.[0]?.message?.content?.trim();
+            if (reply) return reply;
+          }
+
+          const errMsg = data?.error?.message || "";
+          if (!isRetryable(response.status, errMsg) && attempt === 2) break;
+          if (attempt < 2) await sleep(400);
+        } catch (_) {
+          clearTimeout(timer);
+          if (attempt < 2) await sleep(400);
+        }
+      }
+    }
+    return null;
+  }
+
+  async function callGemini(systemInstruction, historyItems, userMessage) {
+    if (!geminiKey) return null;
+
+    const geminiModels = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
+    const contents = [
+      ...historyItems.map((item) => ({
+        role: item.role === "assistant" || item.role === "model" ? "model" : "user",
+        parts: [{ text: item.text.trim() }]
+      })),
+      {
+        role: "user",
+        parts: [{ text: userMessage.trim() }]
+      }
+    ];
+
+    for (const model of geminiModels) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemInstruction }] },
+              contents,
+              generationConfig: { temperature: 0.6, maxOutputTokens: 650 }
+            })
+          });
+          clearTimeout(timer);
+
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) {
+            const reply = data?.candidates?.[0]?.content?.parts
+              ?.map((p) => p?.text || "")
+              .join("")
+              .trim();
+            if (reply) return reply;
+          }
+
+          const errMsg = data?.error?.message || "";
+          if (!isRetryable(response.status, errMsg) && attempt === 2) break;
+          if (attempt < 2) await sleep(400);
+        } catch (_) {
+          clearTimeout(timer);
+          if (attempt < 2) await sleep(400);
+        }
+      }
+    }
+    return null;
   }
 
   try {
@@ -53,7 +168,7 @@ You are Flex City AI — the official AI assistant for Flex City Leaderboard.
 Owner: BoomCraze (Discord: boomcraze | Emails: boomcrazee@gmail.com, flexcity.tierlist@gmail.com).
 
 LANGUAGE RULE (CRITICAL):
-- Always match the exact language and script of the user's latest message (English, Hinglish in Latin script, Hindi in Devanagari, etc.).
+- Always detect the language or script of the user's latest message (English, Hinglish in Latin script, Hindi in Devanagari, or any other language) and reply in that exact same language and style.
 - Start in English when the user speaks English, and switch immediately if the user switches language.
 
 RULES & FEATURES:
@@ -64,80 +179,22 @@ RULES & FEATURES:
 - Never invent live ranks, live scores, or pending proof statuses; direct users to check the live leaderboard or verify on Discord (boomcraze).
 `.trim();
 
-    const contents = [
-      ...history
-        .filter((item) => item && typeof item.text === "string" && item.text.trim())
-        .slice(-6)
-        .map((item) => ({
-          role: item.role === "assistant" || item.role === "model" ? "model" : "user",
-          parts: [{ text: item.text.trim() }]
-        })),
-      {
-        role: "user",
-        parts: [{ text: message.trim() }]
-      }
-    ];
+    const historyItems = Array.isArray(history)
+      ? history.filter((item) => item && typeof item.text === "string" && item.text.trim()).slice(-6)
+      : [];
 
-    for (const model of models) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
-
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemInstruction }] },
-              contents,
-              generationConfig: { temperature: 0.5, maxOutputTokens: 600 }
-            })
-          });
-
-          clearTimeout(timer);
-          const data = await response.json();
-
-          if (response.ok) {
-            const reply =
-              data?.candidates?.[0]?.content?.parts
-                ?.map((p) => p?.text || "")
-                .join("")
-                .trim();
-
-            if (reply) {
-              return res.status(200).json({ reply });
-            }
-          }
-
-          const errMsg = data?.error?.message || "";
-          const retryable =
-            response.status === 429 ||
-            response.status === 500 ||
-            response.status === 502 ||
-            response.status === 503 ||
-            response.status === 504 ||
-            /high demand|overloaded|quota|rate limit|unavailable|try again/i.test(errMsg);
-
-          if (!retryable) {
-            return res.status(200).json({ reply: buildFallbackReply(message) });
-          }
-
-          if (attempt < 2) {
-            await sleep(500);
-          }
-        } catch (_) {
-          clearTimeout(timer);
-          if (attempt < 2) {
-            await sleep(500);
-          }
-        }
-      }
+    const groqReply = await callGroq(systemInstruction, historyItems, message);
+    if (groqReply) {
+      return res.status(200).json({ reply: groqReply, provider: "groq" });
     }
 
-    return res.status(200).json({ reply: buildFallbackReply(message) });
+    const geminiReply = await callGemini(systemInstruction, historyItems, message);
+    if (geminiReply) {
+      return res.status(200).json({ reply: geminiReply, provider: "gemini" });
+    }
+
+    return res.status(200).json({ reply: buildFallbackReply(message), provider: "fallback" });
   } catch (_) {
-    return res.status(200).json({ reply: buildFallbackReply(req.body?.message || "") });
+    return res.status(200).json({ reply: buildFallbackReply(req.body?.message || ""), provider: "fallback" });
   }
 };
