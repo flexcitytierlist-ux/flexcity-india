@@ -3363,5 +3363,29 @@
       document.getElementById(id).classList.remove('flex');
     };
   </script>
+    <!-- Flex City AI Floating Icon + 5s Welcome Pop-up -->
+<div id="flexcity-ai-widget" style="position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+  <div id="flexcity-ai-popup" style="background:#131a2a;color:#f3f6fc;border:1px solid rgba(34,211,238,0.45);padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.4;max-width:240px;box-shadow:0 10px 25px rgba(0,0,0,0.45);transition:opacity 0.35s ease,transform 0.35s ease;">
+    <strong>New AI here!</strong> Chat with it if you have any doubt.
+  </div>
+
+  <a href="./ai.html" aria-label="Open Flex City AI" title="Chat with Flex City AI" style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,0.4);">
+    AI
+  </a>
+</div>
+
+<script>
+  (function () {
+    const popup = document.getElementById("flexcity-ai-popup");
+    if (!popup) return;
+    setTimeout(() => {
+      popup.style.opacity = "0";
+      popup.style.transform = "translateY(6px)";
+      setTimeout(() => {
+        popup.style.display = "none";
+      }, 360);
+    }, 5000);
+  })();
+</script>
 </body>
 </html>
