@@ -18,25 +18,25 @@ module.exports = async function handler(req, res) {
 
     if (/rank leap|leap|higher|beat|up.*rank|rank.*up/i.test(q)) {
       return isHindi
-        ? "Rank Leap rule ke mutabik: higher-ranked player ko beat karne par winner ko unki rank milti hai aur hara hua player ek rank neeche shift hota hai."
-        : "Rank Leap rule: defeating a higher-ranked player gives the winner their rank, while the defeated player shifts down one rank.";
+        ? "Rank Leap: higher-ranked player ko beat karne par winner ko uski rank milti hai aur hara hua player ek rank neeche shift hota hai."
+        : "Rank Leap: beating a higher-ranked player gives the winner their rank, and the defeated player shifts down one rank.";
     }
 
     if (/duplicate|same.?range|proof|screenshot|date/i.test(q)) {
       return isHindi
-        ? "Same opponent/range ke liye naya valid proof aane par purana duplicate proof replace ho jata hai, aur approved screenshots par photo ki date dikhti hai."
+        ? "Same opponent/range ke naye valid proof se purana duplicate proof replace hota hai, aur approved screenshots par photo ki date dikhti hai."
         : "A newer valid proof for the same opponent/range replaces older duplicate proofs, and approved screenshots show the photo date.";
     }
 
     if (/latest|new|feature|update|owner|boomcraze|discord/i.test(q)) {
       return isHindi
-        ? "Flex City Leaderboard ke owner BoomCraze (Discord: boomcraze) hain. Latest updates mein messaging system aur Flex City AI shamil hain."
-        : "Flex City Leaderboard is owned by BoomCraze (Discord: boomcraze). Recent updates include the messaging system and Flex City AI.";
+        ? "Owner BoomCraze (Discord: boomcraze) hain. Latest features mein messaging system aur Flex City AI shamil hain."
+        : "Owner is BoomCraze (Discord: boomcraze). Recent features include the messaging system and Flex City AI.";
     }
 
     return isHindi
-      ? "Abhi dono AI providers par load hai. Kripya kuchh seconds baad dobara try karo ya rank, proof, ya owner ke baare mein puchho."
-      : "Both AI providers are busy right now. Please wait a few seconds and try again, or ask about rank rules, proof submission, or the owner.";
+      ? "Abhi servers busy hain. Kuchh seconds baad try karo ya rank, proof, ya owner ke baare mein puchho."
+      : "Servers are busy right now. Try again in a few seconds or ask about rank rules, proofs, or the owner.";
   }
 
   function isRetryable(status, msg = "") {
@@ -83,8 +83,8 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               model,
               messages,
-              temperature: 0.6,
-              max_tokens: 650
+              temperature: 0.5,
+              max_tokens: 400
             })
           });
           clearTimeout(timer);
@@ -135,7 +135,7 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemInstruction }] },
               contents,
-              generationConfig: { temperature: 0.6, maxOutputTokens: 650 }
+              generationConfig: { temperature: 0.5, maxOutputTokens: 400 }
             })
           });
           clearTimeout(timer);
@@ -172,8 +172,12 @@ You are Flex City AI — the official AI assistant for Flex City Leaderboard.
 Owner: BoomCraze (Discord: boomcraze | Emails: boomcrazee@gmail.com, flexcity.tierlist@gmail.com).
 
 LANGUAGE RULE (CRITICAL):
-- Always detect the language or script of the user's latest message (English, Hinglish in Latin script, Hindi in Devanagari, or any other language) and reply in that exact same language and style.
+- Always match the exact language and script of the user's latest message (English, Hinglish in Latin script, Hindi in Devanagari, or any other language).
 - Start in English when the user speaks English, and switch immediately if the user switches language.
+
+RESPONSE STYLE:
+- Keep answers short, clear, and to the point by default (2–5 crisp lines or short bullets).
+- Give a detailed or long explanation ONLY when the user explicitly asks for details, a full breakdown, or everything ("detail mein batao", "explain in detail", "sab kuchh batao", etc.).
 
 RULES & FEATURES:
 - Rank Leap: Beating a higher-ranked player gives the winner their rank, and the beaten player shifts down one rank.
@@ -184,7 +188,7 @@ RULES & FEATURES:
 `.trim();
 
     const historyItems = Array.isArray(history)
-      ? history.filter((item) => item && typeof item.text === "string" && item.text.trim()).slice(-6)
+      ? history.filter((item) => item && typeof item.text === "string" && item.text.trim()).slice(-4)
       : [];
 
     const groqReply = await callGroq(systemInstruction, historyItems, message);
