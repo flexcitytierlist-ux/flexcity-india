@@ -204,6 +204,7 @@
     const INACTIVE_MS = INACTIVE_DAYS * 24 * 60 * 60 * 1000;
     const COOLDOWN_SECONDS = 3.5;
     const STORAGE_CHATS_KEY = "flexcity_ai_chats_v1";
+    const ACTIVE_AUTH_KEY = "flexcity_active_ai_user_v1";
 
     const loginGate = document.getElementById("loginGate");
     const appShell = document.getElementById("appShell");
@@ -237,7 +238,9 @@
 
       if (typeof val === "string") {
         const trimmed = val.trim();
-        if (!trimmed || trimmed === "null" || trimmed === "undefined" || trimmed === "false") return null;
+        if (!trimmed || trimmed === "null" || trimmed === "undefined" || trimmed === "false" || trimmed === "logged_out") {
+          return null;
+        }
         if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
           try {
             return extractUserFromCandidate(JSON.parse(trimmed), depth + 1);
@@ -265,7 +268,7 @@
           return null;
         }
 
-        if (val.loggedIn === false || val.isLoggedIn === false || val.authenticated === false) {
+        if (val.loggedIn === false || val.isLoggedIn === false || val.authenticated === false || val.signedOut === true) {
           return null;
         }
 
@@ -308,10 +311,33 @@
       return null;
     }
 
+    function getQueryUserOverride() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        if (params.get("logout") === "1" || params.get("loggedOut") === "1") {
+          localStorage.removeItem(ACTIVE_AUTH_KEY);
+          return { loggedOut: true };
+        }
+        const email = (params.get("email") || "").trim().toLowerCase();
+        const name = (params.get("name") || params.get("user") || "").trim();
+        if (email || name) {
+          const cleanName = name || (email ? email.split("@")[0] : "Player");
+          const u = {
+            userId: encodeId(email || cleanName),
+            name: cleanName,
+            email
+          };
+          localStorage.setItem(ACTIVE_AUTH_KEY, JSON.stringify(u));
+          return { user: u };
+        }
+      } catch (_) {}
+      return null;
+    }
+
     function scanStorage(store) {
       if (!store) return null;
       const priorityKeys = [
-        "flexcity_user", "flexCityUser", "flexcity_auth", "flexcity_session",
+        ACTIVE_AUTH_KEY, "flexcity_user", "flexCityUser", "flexcity_auth", "flexcity_session",
         "currentUser", "user", "loggedInUser", "authUser", "flexcity_ai_user_v1"
       ];
       for (const k of priorityKeys) {
@@ -392,6 +418,10 @@
     }
 
     async function resolveCurrentUser() {
+      const override = getQueryUserOverride();
+      if (override?.loggedOut) return null;
+      if (override?.user) return override.user;
+
       const fromLocal = scanStorage(localStorage);
       if (fromLocal) return fromLocal;
 
@@ -586,7 +616,15 @@
       if (event.origin && event.origin !== window.location.origin) return;
       const payload = event.data;
       if (payload && payload.type === "FLEXCITY_AUTH_STATE") {
+        if (!payload.user) {
+          localStorage.removeItem(ACTIVE_AUTH_KEY);
+          applyAuthState(null);
+          return;
+        }
         const normalized = extractUserFromCandidate(payload.user, 0);
+        if (normalized) {
+          localStorage.setItem(ACTIVE_AUTH_KEY, JSON.stringify(normalized));
+        }
         applyAuthState(normalized);
       }
     });
