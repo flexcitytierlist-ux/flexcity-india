@@ -65,9 +65,7 @@
     .btn:hover { background: #222d44; }
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .btn.primary:hover { background: var(--accent-hover); }
-    .btn.danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
 
-    /* Center Login Gate for Logged-Out Users */
     #loginGate {
       flex: 1; display: none; align-items: center; justify-content: center; padding: 20px;
     }
@@ -80,7 +78,6 @@
     .gate-card p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
     .gate-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 4px; }
 
-    /* Main App */
     #appShell {
       flex: 1; display: none; flex-direction: column; min-height: 0;
     }
@@ -144,7 +141,7 @@
     @media (max-width: 768px) {
       .layout { flex-direction: column; }
       aside {
-        width: 100%; max-height: 122px; border-right: none;
+        width: 100%; max-height: 118px; border-right: none;
         border-bottom: 1px solid var(--border); padding: 8px 10px; gap: 6px;
       }
       .brand-meta p { max-width: 175px; }
@@ -169,7 +166,6 @@
     </div>
   </header>
 
-  <!-- Shown only when user is NOT logged in on the website -->
   <section id="loginGate">
     <div class="gate-card">
       <h2>Login to Use Flex City AI</h2>
@@ -180,7 +176,6 @@
     </div>
   </section>
 
-  <!-- Shown when user IS logged in -->
   <section id="appShell">
     <div class="layout">
       <aside>
@@ -205,6 +200,7 @@
 
   <script>
     const OWNER_EMAILS = ["flexcity.tierlist@gmail.com", "boomcrazee@gmail.com"];
+    const OWNER_NAMES = ["boomcraze", "boom"];
     const INACTIVE_DAYS = 7;
     const INACTIVE_MS = INACTIVE_DAYS * 24 * 60 * 60 * 1000;
     const COOLDOWN_SECONDS = 3.5;
@@ -229,60 +225,194 @@
     let isSending = false;
     let cooldownTimer = null;
 
-    // Reads existing website session from common storage keys (or Firebase localStorage keys if used)
-    function detectWebsiteSession() {
-      const directKeys = [
-        "flexcity_user",
-        "currentUser",
-        "user",
-        "loggedInUser",
-        "authUser",
-        "flexcity_session",
-        "flexcity_ai_user_v1"
-      ];
+    function encodeId(seed) {
+      try {
+        return "u_" + btoa(unescape(encodeURIComponent(String(seed)))).replace(/=+$/, "").slice(0, 24);
+      } catch (_) {
+        return "u_" + String(seed).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
+      }
+    }
 
-      for (const k of directKeys) {
-        try {
-          const raw = localStorage.getItem(k) || sessionStorage.getItem(k);
-          if (!raw) continue;
-          const parsed = JSON.parse(raw);
-          const u = parsed?.user || parsed;
-          const email = (u?.email || u?.userEmail || "").trim();
-          const name = (u?.name || u?.displayName || u?.username || (email ? email.split("@")[0] : "")).trim();
-          const uid = String(u?.uid || u?.id || u?.userId || email || "").trim();
-          if (uid || email) {
-            const cleanEmail = email.toLowerCase();
-            return {
-              userId: uid || ("u_" + btoa(unescape(encodeURIComponent(cleanEmail))).replace(/=+$/, "")),
-              name: name || "Player",
-              email: cleanEmail
-            };
+    function extractUserFromCandidate(val, depth = 0) {
+      if (!val || depth > 4) return null;
+
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (!trimmed || trimmed === "null" || trimmed === "undefined" || trimmed === "false") return null;
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          try {
+            return extractUserFromCandidate(JSON.parse(trimmed), depth + 1);
+          } catch (_) {
+            return null;
           }
-        } catch (_) {}
+        }
+        if (trimmed.includes("@") && trimmed.includes(".") && !trimmed.includes(" ")) {
+          const email = trimmed.toLowerCase();
+          return {
+            userId: encodeId(email),
+            name: email.split("@")[0],
+            email
+          };
+        }
+        return null;
       }
 
-      // Check Firebase Auth user entry in localStorage if present
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith("firebase:authUser:")) continue;
-        try {
-          const fbUser = JSON.parse(localStorage.getItem(key) || "null");
-          if (fbUser && (fbUser.uid || fbUser.email)) {
-            const cleanEmail = (fbUser.email || "").trim().toLowerCase();
-            return {
-              userId: fbUser.uid || cleanEmail,
-              name: (fbUser.displayName || (cleanEmail ? cleanEmail.split("@")[0] : "Player")).trim(),
-              email: cleanEmail
-            };
+      if (typeof val === "object") {
+        if (Array.isArray(val)) {
+          for (const item of val) {
+            const found = extractUserFromCandidate(item, depth + 1);
+            if (found) return found;
           }
-        } catch (_) {}
+          return null;
+        }
+
+        if (val.loggedIn === false || val.isLoggedIn === false || val.authenticated === false) {
+          return null;
+        }
+
+        const nested = val.user || val.currentUser || val.profile || val.account || val.member || val.player || val.data;
+        if (nested && typeof nested === "object") {
+          const inner = extractUserFromCandidate(nested, depth + 1);
+          if (inner) return inner;
+        }
+
+        const email = String(val.email || val.userEmail || "").trim().toLowerCase();
+        const name = String(
+          val.name || val.displayName || val.username || val.userName || val.ign || val.handle || ""
+        ).trim();
+        const uid = String(val.uid || val.id || val.userId || val.sub || "").trim();
+
+        const hasAuthFlag = Boolean(
+          val.loggedIn === true || val.isLoggedIn === true || val.authenticated === true || val.token || val.accessToken || val.stsTokenManager
+        );
+
+        if (email || uid || (hasAuthFlag && name)) {
+          const cleanName = name || (email ? email.split("@")[0] : uid);
+          const cleanId = uid || encodeId(email || cleanName);
+          return {
+            userId: cleanId,
+            name: cleanName || "Player",
+            email
+          };
+        }
+
+        for (const k of Object.keys(val)) {
+          if (["chats", "messages", "leaderboard", "players", "proofs"].includes(k)) continue;
+          const child = val[k];
+          if (child && typeof child === "object") {
+            const found = extractUserFromCandidate(child, depth + 1);
+            if (found) return found;
+          }
+        }
       }
 
       return null;
     }
 
+    function scanStorage(store) {
+      if (!store) return null;
+      const priorityKeys = [
+        "flexcity_user", "flexCityUser", "flexcity_auth", "flexcity_session",
+        "currentUser", "user", "loggedInUser", "authUser", "flexcity_ai_user_v1"
+      ];
+      for (const k of priorityKeys) {
+        try {
+          const found = extractUserFromCandidate(store.getItem(k), 0);
+          if (found) return found;
+        } catch (_) {}
+      }
+      for (let i = 0; i < store.length; i++) {
+        try {
+          const key = store.key(i);
+          if (!key || key === STORAGE_CHATS_KEY || key === "fc_whatsnew_notified") continue;
+          const found = extractUserFromCandidate(store.getItem(key), 0);
+          if (found) return found;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function getCookieUser() {
+      try {
+        const parts = document.cookie ? document.cookie.split(";") : [];
+        for (const p of parts) {
+          const idx = p.indexOf("=");
+          if (idx === -1) continue;
+          const rawVal = decodeURIComponent(p.slice(idx + 1).trim());
+          const found = extractUserFromCandidate(rawVal, 0);
+          if (found) return found;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function getIndexedDbUser() {
+      if (!window.indexedDB || typeof indexedDB.databases !== "function") return null;
+      try {
+        const dbs = await indexedDB.databases();
+        for (const dbInfo of dbs || []) {
+          if (!dbInfo || !dbInfo.name) continue;
+          const found = await new Promise((resolve) => {
+            try {
+              const req = indexedDB.open(dbInfo.name);
+              req.onerror = () => resolve(null);
+              req.onsuccess = () => {
+                const db = req.result;
+                const stores = Array.from(db.objectStoreNames || []);
+                if (!stores.length) {
+                  db.close();
+                  return resolve(null);
+                }
+                const tx = db.transaction(stores[0], "readonly");
+                const store = tx.objectStore(stores[0]);
+                const allReq = store.getAll();
+                allReq.onsuccess = () => {
+                  for (const row of allReq.result || []) {
+                    const u = extractUserFromCandidate(row, 0);
+                    if (u) {
+                      db.close();
+                      return resolve(u);
+                    }
+                  }
+                  db.close();
+                  resolve(null);
+                };
+                allReq.onerror = () => {
+                  db.close();
+                  resolve(null);
+                };
+              };
+            } catch (_) {
+              resolve(null);
+            }
+          });
+          if (found) return found;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function resolveCurrentUser() {
+      const fromLocal = scanStorage(localStorage);
+      if (fromLocal) return fromLocal;
+
+      const fromSession = scanStorage(sessionStorage);
+      if (fromSession) return fromSession;
+
+      const fromCookie = getCookieUser();
+      if (fromCookie) return fromCookie;
+
+      const fromIdb = await getIndexedDbUser();
+      if (fromIdb) return fromIdb;
+
+      return null;
+    }
+
     function isOwner(user) {
-      return Boolean(user && user.email && OWNER_EMAILS.includes(user.email.toLowerCase().trim()));
+      if (!user) return false;
+      const emailMatch = user.email && OWNER_EMAILS.includes(user.email.toLowerCase().trim());
+      const nameMatch = user.name && OWNER_NAMES.includes(user.name.toLowerCase().trim());
+      return Boolean(emailMatch || nameMatch);
     }
 
     function loadAllChats() {
@@ -295,7 +425,9 @@
     }
 
     function saveAllChats(chats) {
-      localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
+      try {
+        localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
+      } catch (_) {}
     }
 
     function cleanupInactiveChats() {
@@ -309,6 +441,7 @@
     }
 
     function ensureUserHasChat() {
+      if (!currentUser) return;
       const chats = cleanupInactiveChats();
       const mine = chats.filter((c) => c.userId === currentUser.userId);
       if (mine.length === 0) {
@@ -316,7 +449,7 @@
           id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           userId: currentUser.userId,
           userName: currentUser.name,
-          userEmail: currentUser.email,
+          userEmail: currentUser.email || "",
           title: "New Chat",
           createdAt: Date.now(),
           lastActiveAt: Date.now(),
@@ -344,6 +477,7 @@
     }
 
     function renderSidebar() {
+      if (!currentUser) return;
       const chats = cleanupInactiveChats().sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
       const visibleChats = ownerMode && isOwner(currentUser)
         ? chats
@@ -357,8 +491,13 @@
       visibleChats.forEach((chat) => {
         const item = document.createElement("div");
         item.className = `chat-item ${chat.id === activeChatId ? "active" : ""}`;
-        const ownerTag = ownerMode && isOwner(currentUser) ? ` • ${chat.userName} (${chat.userId})` : "";
-        const daysLeft = Math.max(1, Math.ceil((INACTIVE_MS - (Date.now() - (chat.lastActiveAt || Date.now()))) / (24 * 60 * 60 * 1000)));
+        const ownerTag = ownerMode && isOwner(currentUser)
+          ? ` • ${chat.userName} (${chat.userEmail || chat.userId})`
+          : "";
+        const daysLeft = Math.max(
+          1,
+          Math.ceil((INACTIVE_MS - (Date.now() - (chat.lastActiveAt || Date.now()))) / (24 * 60 * 60 * 1000))
+        );
         item.innerHTML = `
           <div class="chat-item-title">${escapeHtml(chat.title || "Chat")}${escapeHtml(ownerTag)}</div>
           <div class="chat-item-meta">${chat.messages.length} msgs • ${daysLeft}d left</div>
@@ -404,8 +543,8 @@
       }, 500);
     }
 
-    function applyAuthUI() {
-      currentUser = detectWebsiteSession();
+    function applyAuthState(user) {
+      currentUser = user || null;
 
       if (!currentUser) {
         loginGate.style.display = "flex";
@@ -419,13 +558,24 @@
       loginGate.style.display = "none";
       appShell.style.display = "flex";
       mainLoginNavBtn.style.display = "none";
-      userBadge.textContent = `${currentUser.name}${currentUser.email ? ` (${currentUser.email})` : ""}${isOwner(currentUser) ? " • Owner" : ""}`;
+      const emailPart = currentUser.email ? ` (${currentUser.email})` : "";
+      const ownerPart = isOwner(currentUser) ? " • Owner" : "";
+      userBadge.textContent = `${currentUser.name}${emailPart}${ownerPart}`;
       ownerToggleBtn.style.display = isOwner(currentUser) ? "inline-flex" : "none";
 
       ensureUserHasChat();
       renderSidebar();
       renderMessages();
     }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin && event.origin !== window.location.origin) return;
+      const payload = event.data;
+      if (payload && payload.type === "FLEXCITY_AUTH_STATE") {
+        const normalized = extractUserFromCandidate(payload.user, 0);
+        applyAuthState(normalized);
+      }
+    });
 
     ownerToggleBtn.addEventListener("click", () => {
       ownerMode = !ownerMode;
@@ -442,7 +592,7 @@
         id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         userId: currentUser.userId,
         userName: currentUser.name,
-        userEmail: currentUser.email,
+        userEmail: currentUser.email || "",
         title: "New Chat",
         createdAt: Date.now(),
         lastActiveAt: Date.now(),
@@ -531,8 +681,11 @@
       }
     });
 
-    cleanupInactiveChats();
-    applyAuthUI();
+    (async function init() {
+      cleanupInactiveChats();
+      const detected = await resolveCurrentUser();
+      applyAuthState(detected);
+    })();
   </script>
 </body>
 </html>
