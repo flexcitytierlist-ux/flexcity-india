@@ -19,16 +19,8 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-    }
-    body {
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); }
+    body { min-height: 100dvh; display: flex; flex-direction: column; }
 
     header {
       background: var(--panel);
@@ -38,81 +30,34 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
       flex-shrink: 0;
     }
 
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .logo {
       width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
       background: linear-gradient(135deg, #2563eb, #38bdf8);
       display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px;
     }
-    .brand-meta { min-width: 0; }
-    .brand-meta h1 { font-size: 15px; line-height: 1.2; }
-    .brand-meta p {
-      font-size: 11.5px; color: var(--muted);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
-    }
+    .brand h1 { font-size: 15px; line-height: 1.2; }
+    .brand p { font-size: 11.5px; color: var(--muted); }
 
-    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
     .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer; text-decoration: none;
-      display: inline-flex; align-items: center; justify-content: center;
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer; text-decoration: none;
     }
     .btn:hover { background: #222d44; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .btn.primary:hover { background: var(--accent-hover); }
 
-    #loginGate {
-      flex: 1; display: none; align-items: center; justify-content: center; padding: 20px;
-    }
-    .gate-card {
-      max-width: 400px; width: 100%; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 14px; padding: 24px 20px; text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 14px;
-    }
-    .gate-card h2 { font-size: 18px; }
-    .gate-card p { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-    .gate-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 4px; }
-
-    #appShell {
-      flex: 1; display: none; flex-direction: column; min-height: 0;
-    }
-    .layout {
-      display: flex; flex: 1; min-height: 0; width: 100%;
-    }
-
-    aside {
-      width: 265px; flex-shrink: 0;
-      background: var(--panel); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; padding: 10px; gap: 8px; min-height: 0;
-    }
-    .side-top { display: flex; gap: 8px; }
-    .side-top .btn { flex: 1; padding: 8px 10px; }
-    .side-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .chat-list {
-      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0;
-    }
-    .chat-item {
-      padding: 8px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid transparent;
-      cursor: pointer; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px;
-    }
-    .chat-item.active { border-color: var(--accent); background: #1d2942; }
-    .chat-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
-    .chat-item-meta { font-size: 10.5px; color: var(--muted); }
-
-    .chat-pane {
-      flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0;
-    }
     #messages {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
-      width: 100%; max-width: 900px; margin: 0 auto; min-height: 0;
+      flex: 1; overflow-y: auto; padding: 16px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%; max-width: 880px; margin: 0 auto; min-height: 0;
     }
+
     .msg {
-      max-width: 85%; padding: 10px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
-      white-space: pre-wrap; word-wrap: break-word;
+      max-width: 85%; padding: 11px 14px; border-radius: 12px;
+      font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word;
     }
     .msg.bot { align-self: flex-start; background: var(--bot); border: 1px solid var(--border); }
     .msg.user { align-self: flex-end; background: var(--user); color: #fff; }
@@ -123,29 +68,24 @@
       padding: 10px 12px; flex-shrink: 0;
     }
     .composer {
-      max-width: 900px; margin: 0 auto; display: flex; gap: 8px; align-items: center;
+      max-width: 880px; margin: 0 auto; display: flex; gap: 8px; align-items: center;
     }
     #promptInput {
       flex: 1; min-width: 0; background: var(--panel-2); border: 1px solid var(--border);
-      color: var(--text); padding: 10px 12px; border-radius: 9px; font-size: 14px; outline: none;
+      color: var(--text); padding: 11px 13px; border-radius: 9px; font-size: 14px; outline: none;
     }
     #promptInput:focus { border-color: var(--accent); }
     #sendBtn {
       background: var(--accent); color: #fff; border: none; border-radius: 9px;
-      padding: 10px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer;
-      min-width: 74px; flex-shrink: 0;
+      padding: 11px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+      min-width: 78px; flex-shrink: 0;
     }
+    #sendBtn:hover { background: var(--accent-hover); }
     #sendBtn:disabled { opacity: 0.65; cursor: not-allowed; }
 
-    @media (max-width: 768px) {
-      .layout { flex-direction: column; }
-      aside {
-        width: 100%; max-height: 118px; border-right: none;
-        border-bottom: 1px solid var(--border); padding: 8px 10px; gap: 6px;
-      }
-      .brand-meta p { max-width: 175px; }
-      #messages { padding: 10px 12px; }
-      .msg { max-width: 90%; font-size: 13px; }
+    @media (max-width: 600px) {
+      .msg { max-width: 92%; font-size: 13.5px; }
+      .btn { padding: 6px 10px; font-size: 12px; }
     }
   </style>
 </head>
@@ -153,406 +93,53 @@
   <header>
     <div class="brand">
       <div class="logo">FC</div>
-      <div class="brand-meta">
+      <div>
         <h1>Flex City AI</h1>
-        <p id="userBadge">Checking login...</p>
+        <p>Official Leaderboard Doubt &amp; Rules Assistant</p>
       </div>
     </div>
     <div class="header-actions">
-      <button id="ownerToggleBtn" class="btn" style="display:none;">All Users Chats</button>
-      <a id="mainLoginNavBtn" class="btn primary" href="/index.html?login=1" style="display:none;">Login</a>
+      <button id="clearBtn" class="btn" type="button">Clear Chat</button>
       <a class="btn" href="/index.html">&larr; Leaderboard</a>
     </div>
   </header>
 
-  <section id="loginGate">
-    <div class="gate-card">
-      <h2>Login to Use Flex City AI</h2>
-      <p>Please log in to your Flex City account on the main website to use AI chat and save your chat history.</p>
-      <div class="gate-actions">
-        <a id="centerLoginBtn" class="btn primary" href="/index.html?login=1">Login</a>
-      </div>
-    </div>
-  </section>
+  <div id="messages"></div>
 
-  <section id="appShell">
-    <div class="layout">
-      <aside>
-        <div class="side-top">
-          <button id="newChatBtn" class="btn primary">+ New Chat</button>
-        </div>
-        <div id="listTitle" class="side-label">Chat History (7d auto-delete)</div>
-        <div id="chatList" class="chat-list"></div>
-      </aside>
-
-      <div class="chat-pane">
-        <div id="messages"></div>
-        <div class="composer-wrap">
-          <form id="chatForm" class="composer">
-            <input id="promptInput" type="text" placeholder="Type your question here..." autocomplete="off" required />
-            <button id="sendBtn" type="submit">Send</button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </section>
+  <div class="composer-wrap">
+    <form id="chatForm" class="composer">
+      <input id="promptInput" type="text" placeholder="Type your question here..." autocomplete="off" required />
+      <button id="sendBtn" type="submit">Send</button>
+    </form>
+  </div>
 
   <script>
-    const OWNER_EMAILS = ["flexcity.tierlist@gmail.com", "boomcrazee@gmail.com"];
-    const OWNER_NAMES = ["boomcraze", "boom"];
-    const INACTIVE_DAYS = 7;
-    const INACTIVE_MS = INACTIVE_DAYS * 24 * 60 * 60 * 1000;
     const COOLDOWN_SECONDS = 3.5;
-    const STORAGE_CHATS_KEY = "flexcity_ai_chats_v1";
-    const ACTIVE_AUTH_KEY = "flexcity_active_ai_user_v1";
+    const WELCOME_MSG = "Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?";
 
-    const loginGate = document.getElementById("loginGate");
-    const appShell = document.getElementById("appShell");
-    const mainLoginNavBtn = document.getElementById("mainLoginNavBtn");
-    const userBadge = document.getElementById("userBadge");
-    const ownerToggleBtn = document.getElementById("ownerToggleBtn");
-    const newChatBtn = document.getElementById("newChatBtn");
-    const listTitle = document.getElementById("listTitle");
-    const chatListEl = document.getElementById("chatList");
     const messagesEl = document.getElementById("messages");
     const chatForm = document.getElementById("chatForm");
     const promptInput = document.getElementById("promptInput");
     const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
 
-    let currentUser = null;
-    let activeChatId = null;
-    let ownerMode = false;
+    let chatHistory = [];
     let isSending = false;
     let cooldownTimer = null;
 
-    function encodeId(seed) {
-      try {
-        return "u_" + btoa(unescape(encodeURIComponent(String(seed)))).replace(/=+$/, "").slice(0, 24);
-      } catch (_) {
-        return "u_" + String(seed).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 24);
-      }
-    }
-
-    function extractUserFromCandidate(val, depth = 0) {
-      if (!val || depth > 4) return null;
-
-      if (typeof val === "string") {
-        const trimmed = val.trim();
-        if (!trimmed || trimmed === "null" || trimmed === "undefined" || trimmed === "false" || trimmed === "logged_out") {
-          return null;
-        }
-        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-          try {
-            return extractUserFromCandidate(JSON.parse(trimmed), depth + 1);
-          } catch (_) {
-            return null;
-          }
-        }
-        if (trimmed.includes("@") && trimmed.includes(".") && !trimmed.includes(" ")) {
-          const email = trimmed.toLowerCase();
-          return {
-            userId: encodeId(email),
-            name: email.split("@")[0],
-            email
-          };
-        }
-        return null;
-      }
-
-      if (typeof val === "object") {
-        if (Array.isArray(val)) {
-          for (const item of val) {
-            const found = extractUserFromCandidate(item, depth + 1);
-            if (found) return found;
-          }
-          return null;
-        }
-
-        if (val.loggedIn === false || val.isLoggedIn === false || val.authenticated === false || val.signedOut === true) {
-          return null;
-        }
-
-        const nested = val.user || val.currentUser || val.profile || val.account || val.member || val.player || val.data;
-        if (nested && typeof nested === "object") {
-          const inner = extractUserFromCandidate(nested, depth + 1);
-          if (inner) return inner;
-        }
-
-        const email = String(val.email || val.userEmail || "").trim().toLowerCase();
-        const name = String(
-          val.name || val.displayName || val.username || val.userName || val.ign || val.handle || ""
-        ).trim();
-        const uid = String(val.uid || val.id || val.userId || val.sub || "").trim();
-
-        const hasAuthFlag = Boolean(
-          val.loggedIn === true || val.isLoggedIn === true || val.authenticated === true || val.token || val.accessToken || val.stsTokenManager
-        );
-
-        if (email || uid || (hasAuthFlag && name)) {
-          const cleanName = name || (email ? email.split("@")[0] : uid);
-          const cleanId = uid || encodeId(email || cleanName);
-          return {
-            userId: cleanId,
-            name: cleanName || "Player",
-            email
-          };
-        }
-
-        for (const k of Object.keys(val)) {
-          if (["chats", "messages", "leaderboard", "players", "proofs"].includes(k)) continue;
-          const child = val[k];
-          if (child && typeof child === "object") {
-            const found = extractUserFromCandidate(child, depth + 1);
-            if (found) return found;
-          }
-        }
-      }
-
-      return null;
-    }
-
-    function getQueryUserOverride() {
-      try {
-        const params = new URLSearchParams(window.location.search || "");
-        if (params.get("logout") === "1" || params.get("loggedOut") === "1") {
-          localStorage.removeItem(ACTIVE_AUTH_KEY);
-          return { loggedOut: true };
-        }
-        const email = (params.get("email") || "").trim().toLowerCase();
-        const name = (params.get("name") || params.get("user") || "").trim();
-        if (email || name) {
-          const cleanName = name || (email ? email.split("@")[0] : "Player");
-          const u = {
-            userId: encodeId(email || cleanName),
-            name: cleanName,
-            email
-          };
-          localStorage.setItem(ACTIVE_AUTH_KEY, JSON.stringify(u));
-          return { user: u };
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    function scanStorage(store) {
-      if (!store) return null;
-      const priorityKeys = [
-        ACTIVE_AUTH_KEY, "flexcity_user", "flexCityUser", "flexcity_auth", "flexcity_session",
-        "currentUser", "user", "loggedInUser", "authUser", "flexcity_ai_user_v1"
-      ];
-      for (const k of priorityKeys) {
-        try {
-          const found = extractUserFromCandidate(store.getItem(k), 0);
-          if (found) return found;
-        } catch (_) {}
-      }
-      for (let i = 0; i < store.length; i++) {
-        try {
-          const key = store.key(i);
-          if (!key || key === STORAGE_CHATS_KEY || key === "fc_whatsnew_notified") continue;
-          const found = extractUserFromCandidate(store.getItem(key), 0);
-          if (found) return found;
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    function getCookieUser() {
-      try {
-        const parts = document.cookie ? document.cookie.split(";") : [];
-        for (const p of parts) {
-          const idx = p.indexOf("=");
-          if (idx === -1) continue;
-          const rawVal = decodeURIComponent(p.slice(idx + 1).trim());
-          const found = extractUserFromCandidate(rawVal, 0);
-          if (found) return found;
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    async function getIndexedDbUser() {
-      if (!window.indexedDB || typeof indexedDB.databases !== "function") return null;
-      try {
-        const dbs = await indexedDB.databases();
-        for (const dbInfo of dbs || []) {
-          if (!dbInfo || !dbInfo.name) continue;
-          const found = await new Promise((resolve) => {
-            try {
-              const req = indexedDB.open(dbInfo.name);
-              req.onerror = () => resolve(null);
-              req.onsuccess = () => {
-                const db = req.result;
-                const stores = Array.from(db.objectStoreNames || []);
-                if (!stores.length) {
-                  db.close();
-                  return resolve(null);
-                }
-                const tx = db.transaction(stores[0], "readonly");
-                const store = tx.objectStore(stores[0]);
-                const allReq = store.getAll();
-                allReq.onsuccess = () => {
-                  for (const row of allReq.result || []) {
-                    const u = extractUserFromCandidate(row, 0);
-                    if (u) {
-                      db.close();
-                      return resolve(u);
-                    }
-                  }
-                  db.close();
-                  resolve(null);
-                };
-                allReq.onerror = () => {
-                  db.close();
-                  resolve(null);
-                };
-              };
-            } catch (_) {
-              resolve(null);
-            }
-          });
-          if (found) return found;
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    async function resolveCurrentUser() {
-      const override = getQueryUserOverride();
-      if (override?.loggedOut) return null;
-      if (override?.user) return override.user;
-
-      const fromLocal = scanStorage(localStorage);
-      if (fromLocal) return fromLocal;
-
-      const fromSession = scanStorage(sessionStorage);
-      if (fromSession) return fromSession;
-
-      const fromCookie = getCookieUser();
-      if (fromCookie) return fromCookie;
-
-      const fromIdb = await getIndexedDbUser();
-      if (fromIdb) return fromIdb;
-
-      return null;
-    }
-
-    function isOwner(user) {
-      if (!user) return false;
-      const emailMatch = user.email && OWNER_EMAILS.includes(user.email.toLowerCase().trim());
-      const nameMatch = user.name && OWNER_NAMES.includes(user.name.toLowerCase().trim());
-      return Boolean(emailMatch || nameMatch);
-    }
-
-    function loadAllChats() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_CHATS_KEY) || "[]");
-        return Array.isArray(raw) ? raw : [];
-      } catch (_) {
-        return [];
-      }
-    }
-
-    function saveAllChats(chats) {
-      try {
-        localStorage.setItem(STORAGE_CHATS_KEY, JSON.stringify(chats));
-      } catch (_) {}
-    }
-
-    function cleanupInactiveChats() {
-      const now = Date.now();
-      const all = loadAllChats();
-      const active = all.filter((c) => (now - (c.lastActiveAt || c.createdAt || now)) < INACTIVE_MS);
-      if (active.length !== all.length) {
-        saveAllChats(active);
-      }
-      return active;
-    }
-
-    function ensureUserHasChat() {
-      if (!currentUser) return;
-      const chats = cleanupInactiveChats();
-      const mine = chats.filter((c) => c.userId === currentUser.userId);
-      if (mine.length === 0) {
-        const newChat = {
-          id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          userId: currentUser.userId,
-          userName: currentUser.name,
-          userEmail: currentUser.email || "",
-          title: "New Chat",
-          createdAt: Date.now(),
-          lastActiveAt: Date.now(),
-          messages: [
-            {
-              role: "bot",
-              text: "Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?"
-            }
-          ]
-        };
-        chats.unshift(newChat);
-        saveAllChats(chats);
-        activeChatId = newChat.id;
-      } else if (!mine.some((c) => c.id === activeChatId)) {
-        activeChatId = mine[0].id;
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function renderSidebar() {
-      if (!currentUser) return;
-      const chats = cleanupInactiveChats().sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
-      const visibleChats = ownerMode && isOwner(currentUser)
-        ? chats
-        : chats.filter((c) => c.userId === currentUser.userId);
-
-      listTitle.textContent = ownerMode && isOwner(currentUser)
-        ? `All Users Chats (${visibleChats.length})`
-        : `Your Chats (${INACTIVE_DAYS}d idle auto-delete)`;
-
-      chatListEl.innerHTML = "";
-      visibleChats.forEach((chat) => {
-        const item = document.createElement("div");
-        item.className = `chat-item ${chat.id === activeChatId ? "active" : ""}`;
-        const ownerTag = ownerMode && isOwner(currentUser)
-          ? ` • ${chat.userName} (${chat.userEmail || chat.userId})`
-          : "";
-        const daysLeft = Math.max(
-          1,
-          Math.ceil((INACTIVE_MS - (Date.now() - (chat.lastActiveAt || Date.now()))) / (24 * 60 * 60 * 1000))
-        );
-        item.innerHTML = `
-          <div class="chat-item-title">${escapeHtml(chat.title || "Chat")}${escapeHtml(ownerTag)}</div>
-          <div class="chat-item-meta">${chat.messages.length} msgs • ${daysLeft}d left</div>
-        `;
-        item.addEventListener("click", () => {
-          activeChatId = chat.id;
-          renderSidebar();
-          renderMessages();
-        });
-        chatListEl.appendChild(item);
-      });
-    }
-
-    function renderMessages() {
-      const chats = cleanupInactiveChats();
-      const chat = chats.find((c) => c.id === activeChatId);
-      messagesEl.innerHTML = "";
-      if (!chat) return;
-
-      chat.messages.forEach((m) => {
-        const div = document.createElement("div");
-        div.className = `msg ${m.role === "user" ? "user" : "bot"}`;
-        div.textContent = m.text;
-        messagesEl.appendChild(div);
-      });
+    function addBubble(role, text, extraClass = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${role} ${extraClass}`.trim();
+      div.textContent = text;
+      messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    function resetChat() {
+      chatHistory = [];
+      messagesEl.innerHTML = "";
+      addBubble("bot", WELCOME_MSG);
     }
 
     function startCooldown() {
@@ -572,182 +159,55 @@
       }, 500);
     }
 
-    function applyAuthState(user) {
-      const nextUser = user || null;
-      const prevId = currentUser ? currentUser.userId : null;
-      const nextId = nextUser ? nextUser.userId : null;
-
-      currentUser = nextUser;
-      if (prevId !== nextId) {
-        activeChatId = null;
-        ownerMode = false;
-        ownerToggleBtn.textContent = "All Users Chats";
-      }
-
-      if (!currentUser) {
-        loginGate.style.display = "flex";
-        appShell.style.display = "none";
-        ownerToggleBtn.style.display = "none";
-        mainLoginNavBtn.style.display = "inline-flex";
-        userBadge.textContent = "Not logged in";
-        return;
-      }
-
-      loginGate.style.display = "none";
-      appShell.style.display = "flex";
-      mainLoginNavBtn.style.display = "none";
-      const emailPart = currentUser.email ? ` (${currentUser.email})` : "";
-      const ownerPart = isOwner(currentUser) ? " • Owner" : "";
-      userBadge.textContent = `${currentUser.name}${emailPart}${ownerPart}`;
-      ownerToggleBtn.style.display = isOwner(currentUser) ? "inline-flex" : "none";
-
-      ensureUserHasChat();
-      renderSidebar();
-      renderMessages();
-    }
-
-    async function refreshAuthSession() {
-      cleanupInactiveChats();
-      const detected = await resolveCurrentUser();
-      applyAuthState(detected);
-    }
-
-    window.addEventListener("message", (event) => {
-      if (event.origin && event.origin !== window.location.origin) return;
-      const payload = event.data;
-      if (payload && payload.type === "FLEXCITY_AUTH_STATE") {
-        if (!payload.user) {
-          localStorage.removeItem(ACTIVE_AUTH_KEY);
-          applyAuthState(null);
-          return;
-        }
-        const normalized = extractUserFromCandidate(payload.user, 0);
-        if (normalized) {
-          localStorage.setItem(ACTIVE_AUTH_KEY, JSON.stringify(normalized));
-        }
-        applyAuthState(normalized);
-      }
-    });
-
-    window.addEventListener("storage", () => {
-      refreshAuthSession();
-    });
-
-    window.addEventListener("focus", () => {
-      refreshAuthSession();
-    });
-
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        refreshAuthSession();
-      }
-    });
-
-    ownerToggleBtn.addEventListener("click", () => {
-      ownerMode = !ownerMode;
-      ownerToggleBtn.textContent = ownerMode ? "My Chats" : "All Users Chats";
-      renderSidebar();
-    });
-
-    newChatBtn.addEventListener("click", () => {
-      if (!currentUser) return;
-      ownerMode = false;
-      ownerToggleBtn.textContent = "All Users Chats";
-      const chats = cleanupInactiveChats();
-      const newChat = {
-        id: "chat_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        userId: currentUser.userId,
-        userName: currentUser.name,
-        userEmail: currentUser.email || "",
-        title: "New Chat",
-        createdAt: Date.now(),
-        lastActiveAt: Date.now(),
-        messages: [
-          {
-            role: "bot",
-            text: "Hello! I am Flex City AI. How can I help you with leaderboard rules, proof submission, rank system, or website features?"
-          }
-        ]
-      };
-      chats.unshift(newChat);
-      saveAllChats(chats);
-      activeChatId = newChat.id;
-      renderSidebar();
-      renderMessages();
+    clearBtn.addEventListener("click", () => {
+      if (isSending) return;
+      resetChat();
+      promptInput.focus();
     });
 
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser || isSending || sendBtn.disabled) return;
+      if (isSending || sendBtn.disabled) return;
 
       const text = promptInput.value.trim();
       if (!text) return;
 
-      const chats = cleanupInactiveChats();
-      let chat = chats.find((c) => c.id === activeChatId && c.userId === currentUser.userId);
-      if (!chat) {
-        ensureUserHasChat();
-        return;
-      }
-
       promptInput.value = "";
-      if (chat.title === "New Chat") {
-        chat.title = text.slice(0, 36);
-      }
-      chat.messages.push({ role: "user", text });
-      chat.lastActiveAt = Date.now();
-      saveAllChats(chats);
-      renderSidebar();
-      renderMessages();
+      addBubble("user", text);
+      chatHistory.push({ role: "user", text });
 
       startCooldown();
       isSending = true;
 
-      const thinkingDiv = document.createElement("div");
-      thinkingDiv.className = "msg bot status";
-      thinkingDiv.textContent = "Thinking...";
-      messagesEl.appendChild(thinkingDiv);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+      const thinkingBubble = addBubble("bot", "Thinking...", "status");
 
       try {
-        const historyPayload = chat.messages.slice(-5, -1).map((m) => ({
-          role: m.role === "user" ? "user" : "assistant",
-          text: m.text
-        }));
-
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, history: historyPayload })
+          body: JSON.stringify({
+            message: text,
+            history: chatHistory.slice(-5, -1)
+          })
         });
         const data = await res.json().catch(() => ({}));
         const reply = res.ok && data.reply ? String(data.reply).trim() : "Please try again in a few seconds.";
 
-        const updatedChats = cleanupInactiveChats();
-        const target = updatedChats.find((c) => c.id === chat.id);
-        if (target) {
-          target.messages.push({ role: "bot", text: reply });
-          target.lastActiveAt = Date.now();
-          saveAllChats(updatedChats);
-        }
+        thinkingBubble.className = "msg bot";
+        thinkingBubble.textContent = reply;
+        chatHistory.push({ role: "assistant", text: reply });
       } catch (_) {
-        const updatedChats = cleanupInactiveChats();
-        const target = updatedChats.find((c) => c.id === chat.id);
-        if (target) {
-          target.messages.push({ role: "bot", text: "Connection busy. Please try again in a few seconds." });
-          target.lastActiveAt = Date.now();
-          saveAllChats(updatedChats);
-        }
+        thinkingBubble.className = "msg bot";
+        thinkingBubble.textContent = "Connection busy. Please try again in a few seconds.";
       } finally {
         isSending = false;
         if (sendBtn.textContent === "Send") sendBtn.disabled = false;
-        renderSidebar();
-        renderMessages();
+        messagesEl.scrollTop = messagesEl.scrollHeight;
         promptInput.focus();
       }
     });
 
-    refreshAuthSession();
+    resetChat();
   </script>
 </body>
 </html>
