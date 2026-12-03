@@ -803,6 +803,37 @@
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, query, where, orderBy, limit, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    const AI_ACCOUNT_STORAGE_KEY = "flexcity_ai_user_v1";
+
+    function syncAiAccountContext(userObj, ignStr) {
+      const linkEl = document.getElementById("flexcity-ai-link");
+      try {
+        if (userObj && userObj.uid) {
+          const cleanIgn = (ignStr || userObj.displayName || "Player").trim();
+          const cleanEmail = (userObj.email || "").trim().toLowerCase();
+          localStorage.setItem(AI_ACCOUNT_STORAGE_KEY, JSON.stringify({
+            uid: userObj.uid,
+            ign: cleanIgn,
+            email: cleanEmail,
+            loggedIn: true
+          }));
+          if (linkEl) {
+            const params = new URLSearchParams({
+              uid: userObj.uid,
+              ign: cleanIgn,
+              email: cleanEmail
+            });
+            linkEl.href = `./ai.html?${params.toString()}`;
+          }
+        } else {
+          localStorage.removeItem(AI_ACCOUNT_STORAGE_KEY);
+          if (linkEl) {
+            linkEl.href = "./ai.html?guest=1";
+          }
+        }
+      } catch (e) {}
+    }
+
     const ua = navigator.userAgent || navigator.vendor || window.opera;
     if (ua.indexOf("Instagram") > -1 || ua.indexOf("FBAN") > -1 || ua.indexOf("FBAV") > -1) {
       document.getElementById('inAppBanner').classList.remove('hidden');
@@ -1439,6 +1470,35 @@
       return overallDiff;
     }
 
+    function hasPlayedRange(player, rangeMode) {
+      const proofs = Array.isArray(player.proofs) ? player.proofs : [];
+      if (rangeMode === 'long') {
+        return (typeof player.longRangeDiff === 'number' && player.longRangeDiff > 0) ||
+          proofs.some(pr => !(pr.category || "").toLowerCase().includes("short"));
+      }
+      if (rangeMode === 'short') {
+        return (typeof player.shortRangeDiff === 'number' && player.shortRangeDiff > 0) ||
+          proofs.some(pr => (pr.category || "").toLowerCase().includes("short"));
+      }
+      return (player.matchesWon || 0) > 0 || getPlayerTierDiff(player, 'overall') > 0;
+    }
+
+    function getRangeRankOrder(player, rangeMode = 'overall') {
+      if (rangeMode === 'long') {
+        return typeof player.longRankOrder === 'number'
+          ? player.longRankOrder
+          : (typeof player.rankOrder === 'number' ? player.rankOrder : (player.joinedAt || Date.now()));
+      }
+      if (rangeMode === 'short') {
+        return typeof player.shortRankOrder === 'number'
+          ? player.shortRankOrder
+          : (typeof player.rankOrder === 'number' ? player.rankOrder : (player.joinedAt || Date.now()));
+      }
+      return typeof player.overallRankOrder === 'number'
+        ? player.overallRankOrder
+        : (typeof player.rankOrder === 'number' ? player.rankOrder : (player.joinedAt || Date.now()));
+    }
+
     window.setRangeFilter = (range) => {
       currentRange = (range === 'long' || range === 'short') ? range : 'overall';
       ['overall', 'long', 'short'].forEach(r => {
@@ -1767,11 +1827,14 @@
         const playerRef = doc(db, "players", user.uid);
         const snap = await getDoc(playerRef);
         if (!snap.exists()) {
+          userIgn = user.displayName || "Player";
+          syncAiAccountContext(user, userIgn);
           document.getElementById('forcedIgnModal').classList.remove('hidden');
           document.getElementById('forcedIgnModal').classList.add('flex');
         } else {
           const pData = snap.data();
           userIgn = pData.ign || user.displayName || "Player";
+          syncAiAccountContext(user, userIgn);
           const assignedAvatar = getAvatarById(pData.avatarId, user.uid || userIgn).id;
           userAvatarId = assignedAvatar;
           const updates = { countryCode: visitorCountry.code, countryName: visitorCountry.name };
@@ -1802,6 +1865,8 @@
         listenToGlobalChat();
         checkNotificationPermissionBtn();
       } else {
+        userIgn = "";
+        syncAiAccountContext(null, "");
         isOwner = false;
         isAdmin = false;
         userAvatarId = "";
@@ -1822,6 +1887,7 @@
       const ign = document.getElementById('forcedIgnInput').value.trim();
       if (!ign) return;
       userIgn = ign;
+      syncAiAccountContext(currentUser, userIgn);
       const randomAvatar = getRandomAvatarId(currentUser.uid + "_" + Date.now());
       userAvatarId = randomAvatar;
       const nowTs = Date.now();
@@ -1838,6 +1904,9 @@
         shortRangeDiff: 0,
         streak: 0,
         rankOrder: nowTs,
+        overallRankOrder: nowTs,
+        longRankOrder: nowTs,
+        shortRankOrder: nowTs,
         joinedAt: nowTs,
         proofs: [],
         submissionTimestamps: []
@@ -2515,6 +2584,7 @@
     };
 
     window.executeLogout = () => {
+      syncAiAccountContext(null, "");
       signOut(auth).then(() => { closeModal('logoutConfirmModal'); location.reload(); });
     };
 
@@ -2554,22 +2624,46 @@
         return true;
       });
 
-      // Primary order: rankOrder (ascending: lower rankOrder = higher rank).
-      // Also enforce head-to-head dominance: if player B directly beat player A and B was placed below A, B moves ahead of A.
       const ordered = [...filtered].sort((a, b) => {
-        const ra = typeof a.rankOrder === 'number' ? a.rankOrder : (a.joinedAt || 0);
-        const rb = typeof b.rankOrder === 'number' ? b.rankOrder : (b.joinedAt || 0);
+        if (rangeMode === 'long' || rangeMode === 'short') {
+          const aPlayed = hasPlayedRange(a, rangeMode) ? 0 : 1;
+          const bPlayed = hasPlayedRange(b, rangeMode) ? 0 : 1;
+          if (aPlayed !== bPlayed) return aPlayed - bPlayed;
+        }
+
+        const ra = getRangeRankOrder(a, rangeMode);
+        const rb = getRangeRankOrder(b, rangeMode);
         if (ra !== rb) return ra - rb;
         return getPlayerTierDiff(b, rangeMode) - getPlayerTierDiff(a, rangeMode);
       });
+
+      const beatenKeyIds = rangeMode === 'long'
+        ? 'beatenLongIds'
+        : (rangeMode === 'short' ? 'beatenShortIds' : 'beatenPlayerIds');
+      const beatenKeyNames = rangeMode === 'long'
+        ? 'beatenLongNames'
+        : (rangeMode === 'short' ? 'beatenShortNames' : 'beatenPlayerNames');
 
       for (let i = 0; i < ordered.length; i++) {
         for (let j = i + 1; j < ordered.length; j++) {
           const upper = ordered[i];
           const lower = ordered[j];
-          const lowerBeatenIds = Array.isArray(lower.beatenPlayerIds) ? lower.beatenPlayerIds : [];
-          const lowerBeatenNames = Array.isArray(lower.beatenPlayerNames) ? lower.beatenPlayerNames.map(x => String(x).toLowerCase()) : [];
+
+          if (rangeMode === 'long' || rangeMode === 'short') {
+            const upperPlayed = hasPlayedRange(upper, rangeMode);
+            const lowerPlayed = hasPlayedRange(lower, rangeMode);
+            if (lowerPlayed && !upperPlayed) continue;
+            if (!lowerPlayed && upperPlayed) continue;
+          }
+
+          const lowerBeatenIds = Array.isArray(lower[beatenKeyIds])
+            ? lower[beatenKeyIds]
+            : (rangeMode === 'overall' && Array.isArray(lower.beatenPlayerIds) ? lower.beatenPlayerIds : []);
+          const lowerBeatenNames = Array.isArray(lower[beatenKeyNames])
+            ? lower[beatenKeyNames].map(x => String(x).toLowerCase())
+            : (rangeMode === 'overall' && Array.isArray(lower.beatenPlayerNames) ? lower.beatenPlayerNames.map(x => String(x).toLowerCase()) : []);
           const upperName = String(upper.ign || upper.name || "").trim().toLowerCase();
+
           if (lowerBeatenIds.includes(upper.id) || (upperName && lowerBeatenNames.includes(upperName))) {
             ordered.splice(j, 1);
             ordered.splice(i, 0, lower);
@@ -2617,6 +2711,9 @@
         const rankBadge = currentMainTab === 'contenders' ? '⏳' : (i === 0 ? '🥇 #1' : i === 1 ? '🥈 #2' : i === 2 ? '🥉 #3' : `#${i + 1}`);
         const streakBadge = getStreakBadgeHtml(p.streak);
         const pFlag = p.countryCode ? countryCodeToFlag(p.countryCode) : '🇮🇳';
+        const unplayedNote = (currentMainTab === 'ranked' && (currentRange === 'long' || currentRange === 'short') && !hasPlayedRange(p, currentRange))
+          ? `<span class="text-[9px] text-slate-500 ml-1">(No ${currentRange === 'long' ? 'LR' : 'SR'} match)</span>`
+          : '';
 
         let adminActionHtml = '';
         if (isAdmin) {
@@ -2637,6 +2734,7 @@
                   <span class="text-xs">${pFlag}</span>
                   <span class="font-semibold text-xs text-white truncate">${escapeHtml(p.ign || p.name)}</span>
                   ${streakBadge}
+                  ${unplayedNote}
                 </div>
               </div>
             </div>
@@ -2740,6 +2838,7 @@
       if (!newIgn) return;
       await updateDoc(doc(db, "players", currentUser.uid), { ign: newIgn });
       userIgn = newIgn;
+      syncAiAccountContext(currentUser, userIgn);
       const ignField = document.getElementById('ignInput');
       if (ignField) ignField.value = userIgn;
       closeModal('ignModal');
@@ -3067,6 +3166,7 @@
             submissionTimestamps: updatedTimestamps
           });
           userIgn = ign;
+          syncAiAccountContext(currentUser, userIgn);
 
           await addDoc(collection(db, "submissions"), {
             uid: currentUser.uid,
@@ -3243,9 +3343,9 @@
 
         const rangeCategory = s.category || "Long Range";
         const isShort = rangeCategory.toLowerCase().includes("short");
+        const modeKey = isShort ? 'short' : 'long';
         const photoDate = s.detectedPhotoDate || formatDateDDMMYYYY(s.createdAt);
 
-        // Replace previous proof against same opponent in the SAME range
         let existingProofs = [...(winner.proofs || [])];
         const sameRangeIdx = existingProofs.findIndex(pr =>
           (pr.opponent || "").trim().toLowerCase() === normalizedOpp &&
@@ -3276,38 +3376,45 @@
         }
         if (existingProofs.length > 15) existingProofs = existingProofs.slice(0, 15);
 
-        // Track head-to-head wins & move winner above beaten player (beaten player steps down 1 rank)
+        const modeIdsField = isShort ? 'beatenShortIds' : 'beatenLongIds';
+        const modeNamesField = isShort ? 'beatenShortNames' : 'beatenLongNames';
+
         const beatenPlayerIds = [...new Set([...(winner.beatenPlayerIds || []), ...(loser ? [loser.id] : [])])];
         const beatenPlayerNames = [...new Set([...(winner.beatenPlayerNames || []), ...(s.opponent ? [s.opponent.trim()] : [])])];
+        const beatenModeIds = [...new Set([...(winner[modeIdsField] || []), ...(loser ? [loser.id] : [])])];
+        const beatenModeNames = [...new Set([...(winner[modeNamesField] || []), ...(s.opponent ? [s.opponent.trim()] : [])])];
 
-        const winnerOrder = typeof winner.rankOrder === 'number' ? winner.rankOrder : (winner.joinedAt || Date.now());
-        let nextWinnerOrder = winnerOrder;
+        const winnerModeOrder = getRangeRankOrder(winner, modeKey);
+        const winnerOverallOrder = getRangeRankOrder(winner, 'overall');
+        let nextWinnerModeOrder = winnerModeOrder;
+        let nextWinnerOverallOrder = winnerOverallOrder;
 
         if (loser) {
-          const loserOrder = typeof loser.rankOrder === 'number' ? loser.rankOrder : (loser.joinedAt || Date.now());
-          if (winnerOrder > loserOrder) {
-            const ordered = [...latestPlayers].sort((a, b) => {
-              const ra = typeof a.rankOrder === 'number' ? a.rankOrder : (a.joinedAt || 0);
-              const rb = typeof b.rankOrder === 'number' ? b.rankOrder : (b.joinedAt || 0);
-              return ra - rb;
-            });
-            const loserIdx = ordered.findIndex(p => p.id === loser.id);
-            const belowLoser = loserIdx >= 0 ? ordered[loserIdx + 1] : null;
-            const belowOrder = belowLoser
-              ? (typeof belowLoser.rankOrder === 'number' ? belowLoser.rankOrder : (belowLoser.joinedAt || loserOrder + 1000))
-              : loserOrder + 1000;
+          const loserModeOrder = getRangeRankOrder(loser, modeKey);
+          const loserOverallOrder = getRangeRankOrder(loser, 'overall');
 
-            // Winner takes target's rankOrder; beaten player shifts 1 step down
-            nextWinnerOrder = loserOrder - 0.5;
-            const nextLoserOrder = Math.min(winnerOrder, (loserOrder + belowOrder) / 2);
+          const orderedMode = [...latestPlayers].sort((a, b) => getRangeRankOrder(a, modeKey) - getRangeRankOrder(b, modeKey));
+          const loserModeIdx = orderedMode.findIndex(p => p.id === loser.id);
+          const belowModeLoser = loserModeIdx >= 0 ? orderedMode[loserModeIdx + 1] : null;
+          const belowModeOrder = belowModeLoser ? getRangeRankOrder(belowModeLoser, modeKey) : loserModeOrder + 1000;
 
-            await updateDoc(doc(db, "players", loser.id), {
-              streak: 0,
-              rankOrder: nextLoserOrder
-            });
-          } else if ((loser.streak || 0) > 0) {
-            await updateDoc(doc(db, "players", loser.id), { streak: 0 });
+          const orderedOverall = [...latestPlayers].sort((a, b) => getRangeRankOrder(a, 'overall') - getRangeRankOrder(b, 'overall'));
+          const loserOverallIdx = orderedOverall.findIndex(p => p.id === loser.id);
+          const belowOverallLoser = loserOverallIdx >= 0 ? orderedOverall[loserOverallIdx + 1] : null;
+          const belowOverallOrder = belowOverallLoser ? getRangeRankOrder(belowOverallLoser, 'overall') : loserOverallOrder + 1000;
+
+          const loserUpdates = { streak: 0 };
+          if (winnerModeOrder > loserModeOrder) {
+            nextWinnerModeOrder = loserModeOrder - 0.5;
+            loserUpdates[isShort ? 'shortRankOrder' : 'longRankOrder'] = Math.min(winnerModeOrder, (loserModeOrder + belowModeOrder) / 2);
           }
+          if (winnerOverallOrder > loserOverallOrder) {
+            nextWinnerOverallOrder = loserOverallOrder - 0.5;
+            loserUpdates.overallRankOrder = Math.min(winnerOverallOrder, (loserOverallOrder + belowOverallOrder) / 2);
+            loserUpdates.rankOrder = loserUpdates.overallRankOrder;
+          }
+
+          await updateDoc(doc(db, "players", loser.id), loserUpdates);
         }
 
         const prevLong = typeof winner.longRangeDiff === 'number' ? winner.longRangeDiff : 0;
@@ -3329,19 +3436,25 @@
         const nextOverall = adjustedOverall + diffPoints;
         const nextMatchesWon = sameRangeIdx !== -1 ? (winner.matchesWon || 0) : ((winner.matchesWon || 0) + 1);
 
-        await updateDoc(doc(db, "players", winner.id), {
+        const winnerUpdates = {
           proofs: existingProofs,
           matchesWon: nextMatchesWon,
           overallDiff: nextOverall,
           longRangeDiff: nextLong,
           shortRangeDiff: nextShort,
           streak: (winner.streak || 0) + 1,
-          rankOrder: nextWinnerOrder,
+          overallRankOrder: nextWinnerOverallOrder,
+          rankOrder: nextWinnerOverallOrder,
           beatenPlayerIds,
           beatenPlayerNames,
+          [modeIdsField]: beatenModeIds,
+          [modeNamesField]: beatenModeNames,
           countryCode: s.countryCode || winner.countryCode || 'IN',
           countryName: s.countryName || winner.countryName || 'India'
-        });
+        };
+        winnerUpdates[isShort ? 'shortRankOrder' : 'longRankOrder'] = nextWinnerModeOrder;
+
+        await updateDoc(doc(db, "players", winner.id), winnerUpdates);
 
         await deleteDoc(subRef);
         loadPendingSubmissions();
@@ -3363,29 +3476,29 @@
       document.getElementById(id).classList.remove('flex');
     };
   </script>
-    <!-- Flex City AI Floating Icon + 5s Welcome Pop-up -->
-<div id="flexcity-ai-widget" style="position:fixed;bottom:20px;left:20px;z-index:9999;display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
-  <div id="flexcity-ai-popup" style="background:#131a2a;color:#f3f6fc;border:1px solid rgba(34,211,238,0.45);padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.4;max-width:240px;box-shadow:0 10px 25px rgba(0,0,0,0.45);transition:opacity 0.35s ease,transform 0.35s ease;">
-    <strong>New AI here!</strong> Chat with it if you have any doubt.
+  <!-- Flex City AI Floating Icon + 5s Welcome Pop-up -->
+  <div id="flexcity-ai-widget" style="position:fixed;bottom:20px;left:20px;z-index:9999;display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
+    <div id="flexcity-ai-popup" style="background:#131a2a;color:#f3f6fc;border:1px solid rgba(34,211,238,0.45);padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.4;max-width:240px;box-shadow:0 10px 25px rgba(0,0,0,0.45);transition:opacity 0.35s ease,transform 0.35s ease;">
+      <strong>New AI here!</strong> Chat with it if you have any doubt.
+    </div>
+
+    <a id="flexcity-ai-link" href="./ai.html?guest=1" aria-label="Open Flex City AI" title="Chat with Flex City AI" style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,0.4);">
+      AI
+    </a>
   </div>
 
-  <a href="./ai.html" aria-label="Open Flex City AI" title="Chat with Flex City AI" style="width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#22d3ee);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 8px 22px rgba(0,0,0,0.4);">
-    AI
-  </a>
-</div>
-
-<script>
-  (function () {
-    const popup = document.getElementById("flexcity-ai-popup");
-    if (!popup) return;
-    setTimeout(() => {
-      popup.style.opacity = "0";
-      popup.style.transform = "translateY(6px)";
+  <script>
+    (function () {
+      const popup = document.getElementById("flexcity-ai-popup");
+      if (!popup) return;
       setTimeout(() => {
-        popup.style.display = "none";
-      }, 360);
-    }, 5000);
-  })();
-</script>
+        popup.style.opacity = "0";
+        popup.style.transform = "translateY(6px)";
+        setTimeout(() => {
+          popup.style.display = "none";
+        }, 360);
+      }, 5000);
+    })();
+  </script>
 </body>
 </html>
