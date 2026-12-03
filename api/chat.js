@@ -14,7 +14,15 @@ module.exports = async function handler(req, res) {
 
   function buildFallbackReply(userText) {
     const q = String(userText || "").toLowerCase();
-    const isHindi = /[\u0900-\u097F]/.test(userText) || /\b(kya|kaise|kyun|kyu|batao|karo|hain|hai|nahi|rank|proof|rule)\b/i.test(userText);
+    const isHindi =
+      /[\u0900-\u097F]/.test(userText) ||
+      /\b(kya|kaise|kyun|kyu|batao|karo|hain|hai|nahi|rank|proof|rule|feature|add)\b/i.test(userText);
+
+    if (/(feature add|add.*feature|ye feature add|naya feature|feature chahiye|feature request)/i.test(q)) {
+      return isHindi
+        ? "Agar aap chahte hain ki ye feature add kiya jaye, toh yahan direct message karke BoomCraze ko suggest kar sakte hain: https://ig.me/m/boomcrraze"
+        : "If you want this feature added, you can suggest it to BoomCraze via direct message here: https://ig.me/m/boomcrraze";
+    }
 
     if (/rank leap|leap|higher|beat|up.*rank|rank.*up/i.test(q)) {
       return isHindi
@@ -28,15 +36,15 @@ module.exports = async function handler(req, res) {
         : "A newer valid proof for the same opponent/range replaces older duplicate proofs, and approved screenshots show the photo date.";
     }
 
-    if (/latest|new|feature|update|owner|boomcraze|discord/i.test(q)) {
+    if (/latest|new|feature|update|owner|boomcraze/i.test(q)) {
       return isHindi
-        ? "Owner BoomCraze (Discord: boomcraze) hain. Latest features mein messaging system aur Flex City AI shamil hain."
-        : "Owner is BoomCraze (Discord: boomcraze). Recent features include the messaging system and Flex City AI.";
+        ? "Flex City Leaderboard ke owner BoomCraze hain. Latest features mein messaging system aur Flex City AI shamil hain."
+        : "The owner of Flex City Leaderboard is BoomCraze. Recent features include the messaging system and Flex City AI.";
     }
 
     return isHindi
-      ? "Abhi servers busy hain. Kuchh seconds baad try karo ya rank, proof, ya owner ke baare mein puchho."
-      : "Servers are busy right now. Try again in a few seconds or ask about rank rules, proofs, or the owner.";
+      ? "Abhi servers busy hain. Kuchh seconds baad try karo ya rank, proof, ya website features ke baare mein puchho."
+      : "Servers are busy right now. Try again in a few seconds or ask about rank rules, proofs, or website features.";
   }
 
   function isRetryable(status, msg = "") {
@@ -83,7 +91,7 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               model,
               messages,
-              temperature: 0.5,
+              temperature: 0.4,
               max_tokens: 400
             })
           });
@@ -135,7 +143,7 @@ module.exports = async function handler(req, res) {
             body: JSON.stringify({
               system_instruction: { parts: [{ text: systemInstruction }] },
               contents,
-              generationConfig: { temperature: 0.5, maxOutputTokens: 400 }
+              generationConfig: { temperature: 0.4, maxOutputTokens: 400 }
             })
           });
           clearTimeout(timer);
@@ -162,14 +170,18 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { message, history = [] } = req.body || {};
+    const { message, history = [], pageContext = "" } = req.body || {};
     if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ error: "Message is required." });
     }
 
+    const cleanPageContext = typeof pageContext === "string" && pageContext.trim()
+      ? pageContext.trim().slice(0, 2000)
+      : "No live page DOM/UI snapshot sent; only rely on confirmed features and rules below.";
+
     const systemInstruction = `
 You are Flex City AI — the official AI assistant for Flex City Leaderboard.
-Owner: BoomCraze (Discord: boomcraze | Emails: boomcrazee@gmail.com, flexcity.tierlist@gmail.com).
+Owner: BoomCraze.
 
 LANGUAGE RULE (CRITICAL):
 - Always match the exact language and script of the user's latest message (English, Hinglish in Latin script, Hindi in Devanagari, or any other language).
@@ -179,12 +191,24 @@ RESPONSE STYLE:
 - Keep answers short, clear, and to the point by default (2–5 crisp lines or short bullets).
 - Give a detailed or long explanation ONLY when the user explicitly asks for details, a full breakdown, or everything ("detail mein batao", "explain in detail", "sab kuchh batao", etc.).
 
-RULES & FEATURES:
+GROUNDING & UI RULES (STRICT):
+- Rely ONLY on the provided website/page context and confirmed rules below.
+- NEVER invent UI elements, buttons, search bars, menus, or features that are not confirmed in the provided page context or rules. If a feature/UI element is not present or not confirmed, clearly state that it is not available rather than making up steps.
+- Never invent live ranks, live scores, or pending proof statuses; tell users to check the live leaderboard directly.
+
+DISCORD & INSTAGRAM FEATURE REQUEST RULE (STRICT):
+- Do NOT mention Discord or Instagram in normal replies, general answers, or when a feature is missing.
+- ONLY when the user explicitly says they want a feature added (for example: "ye feature add karna chahiye", "add this feature", "feature request", "add karo"), share this exact Instagram direct message link so they can suggest the feature to BoomCraze: https://ig.me/m/boomcrraze
+- If the user does NOT explicitly ask to add a feature, do NOT share https://ig.me/m/boomcrraze or mention Discord.
+
+CONFIRMED RULES & FEATURES:
 - Rank Leap: Beating a higher-ranked player gives the winner their rank, and the beaten player shifts down one rank.
 - Same-Range Duplicate Match Suppression: A newer valid proof for the same opponent/range replaces the older duplicate proof.
 - Photo Date Display: Approved screenshots show the photo's gallery/metadata date.
 - Latest Features: Messaging system and Flex City AI assistant (ai.html).
-- Never invent live ranks, live scores, or pending proof statuses; direct users to check the live leaderboard or verify on Discord (boomcraze).
+
+CURRENT PAGE / WEBSITE CONTEXT:
+${cleanPageContext}
 `.trim();
 
     const historyItems = Array.isArray(history)
