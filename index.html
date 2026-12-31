@@ -27,9 +27,9 @@
   }
   </script>
 
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -1320,38 +1320,65 @@
     };
 
     async function detectVisitorCountryByIP() {
-      const apis = [
-        async () => {
-          const r = await fetch('https://ipwho.is/');
-          const d = await r.json();
-          if (d && d.success && d.country_code) return { code: d.country_code.toUpperCase(), name: d.country };
-          throw new Error('ipwho failed');
-        },
-        async () => {
-          const r = await fetch('https://ipapi.co/json/');
-          const d = await r.json();
-          if (d && d.country_code) return { code: d.country_code.toUpperCase(), name: d.country_name || d.country_code };
-          throw new Error('ipapi failed');
-        },
-        async () => {
-          const r = await fetch('https://api.country.is/');
-          const d = await r.json();
-          if (d && d.country) {
-            const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-            return { code: d.country.toUpperCase(), name: regionNames.of(d.country.toUpperCase()) || d.country };
-          }
-          throw new Error('country.is failed');
-        }
-      ];
+      const CACHE_KEY = 'fc_country_cache_v1';
+      const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+      let resolved = null;
 
-      for (const fetcher of apis) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        if (cached && cached.code && cached.name && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+          resolved = { code: cached.code, name: cached.name };
+        }
+      } catch (e) {}
+
+      const fetchJsonWithTimeout = async (url, ms = 3000) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
         try {
-          const res = await fetcher();
-          if (res && res.code) {
-            visitorCountry = { code: res.code, name: res.name, flag: countryCodeToFlag(res.code) };
-            break;
+          const r = await fetch(url, { signal: controller.signal });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return await r.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      if (!resolved) {
+        const apis = [
+          async () => {
+            const d = await fetchJsonWithTimeout('https://ipwho.is/');
+            if (d && d.success && d.country_code) return { code: d.country_code.toUpperCase(), name: d.country };
+            throw new Error('ipwho failed');
+          },
+          async () => {
+            const d = await fetchJsonWithTimeout('https://ipapi.co/json/');
+            if (d && d.country_code) return { code: d.country_code.toUpperCase(), name: d.country_name || d.country_code };
+            throw new Error('ipapi failed');
+          },
+          async () => {
+            const d = await fetchJsonWithTimeout('https://api.country.is/');
+            if (d && d.country) {
+              const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+              return { code: d.country.toUpperCase(), name: regionNames.of(d.country.toUpperCase()) || d.country };
+            }
+            throw new Error('country.is failed');
           }
-        } catch (e) {}
+        ];
+
+        for (const fetcher of apis) {
+          try {
+            const res = await fetcher();
+            if (res && res.code) {
+              resolved = res;
+              try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...res, ts: Date.now() })); } catch (e) {}
+              break;
+            }
+          } catch (e) {}
+        }
+      }
+
+      if (resolved && resolved.code) {
+        visitorCountry = { code: resolved.code, name: resolved.name, flag: countryCodeToFlag(resolved.code) };
       }
 
       const flagEl = document.getElementById('detectedCountryFlag');
@@ -1365,12 +1392,15 @@
       applyLanguageUI();
 
       if (currentUser) {
-        try {
-          await updateDoc(doc(db, "players", currentUser.uid), {
-            countryCode: visitorCountry.code,
-            countryName: visitorCountry.name
-          });
-        } catch (e) {}
+        const existing = allPlayers.find(p => p.id === currentUser.uid);
+        if (!existing || existing.countryCode !== visitorCountry.code) {
+          try {
+            await updateDoc(doc(db, "players", currentUser.uid), {
+              countryCode: visitorCountry.code,
+              countryName: visitorCountry.name
+            });
+          } catch (e) {}
+        }
       }
     }
 
@@ -1572,17 +1602,18 @@
 
     window.dismissNotifBanner = () => document.getElementById('notifPromptBanner').classList.add('hidden');
 
+    let tickerFadeTimer = null;
     setInterval(() => {
-      if (tickerMessages.length > 1) {
-        const el = document.getElementById('liveTickerText');
-        if (!el) return;
-        el.style.opacity = 0;
-        setTimeout(() => {
-          tickerIndex = (tickerIndex + 1) % tickerMessages.length;
-          el.innerText = tickerMessages[tickerIndex];
-          el.style.opacity = 1;
-        }, 400);
-      }
+      if (document.hidden || tickerMessages.length <= 1) return;
+      const el = document.getElementById('liveTickerText');
+      if (!el) return;
+      el.style.opacity = 0;
+      clearTimeout(tickerFadeTimer);
+      tickerFadeTimer = setTimeout(() => {
+        tickerIndex = (tickerIndex + 1) % tickerMessages.length;
+        el.innerText = tickerMessages[tickerIndex];
+        el.style.opacity = 1;
+      }, 400);
     }, 5000);
 
     function buildLiveTicker() {
@@ -2445,6 +2476,7 @@
     function renderGlobalChatMessages() {
       const list = document.getElementById('globalMessagesList');
       if (!list) return;
+      const wasNearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 80;
 
       const visibleMsgs = latestGlobalMsgs.filter(m => !(currentUser && m.hiddenFor && m.hiddenFor.includes(currentUser.uid)));
       if (visibleMsgs.length === 0) {
@@ -2497,7 +2529,9 @@
         }
       }).join('');
 
-      list.scrollTop = list.scrollHeight;
+      if (wasNearBottom || isFirstGlobalSnapshot) {
+        list.scrollTop = list.scrollHeight;
+      }
     }
 
     document.getElementById('globalChatForm')?.addEventListener('submit', async (e) => {
@@ -2512,13 +2546,18 @@
       const mentionedUids = getMentionedUidsFromText(text);
       input.value = "";
       if (box) box.classList.add('hidden');
-      await addDoc(collection(db, "global_chat"), {
-        uid: currentUser.uid,
-        senderIgn: userIgn || currentUser.displayName || "Player",
-        text,
-        mentionedUids,
-        timestamp: Date.now()
-      });
+      try {
+        await addDoc(collection(db, "global_chat"), {
+          uid: currentUser.uid,
+          senderIgn: userIgn || currentUser.displayName || "Player",
+          text,
+          mentionedUids,
+          timestamp: Date.now()
+        });
+      } catch (err) {
+        console.error('Failed to send global message:', err);
+        input.value = text;
+      }
     });
 
     document.getElementById('dmChatForm').onsubmit = async (e) => {
@@ -2853,7 +2892,7 @@
       document.getElementById('modalName').innerText = selectedPlayer.ign || selectedPlayer.name;
       const pFlag = selectedPlayer.countryCode ? countryCodeToFlag(selectedPlayer.countryCode) : '🇮🇳';
       const pCountry = selectedPlayer.countryName || 'India';
-      document.getElementById('modalCountryBadge').innerHTML = `<span class="bg-slate-800 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded text-[9px] font-semibold">${pFlag} ${pCountry}</span>`;
+      document.getElementById('modalCountryBadge').innerHTML = `<span class="bg-slate-800 border border-slate-700 text-slate-300 px-1.5 py-0.5 rounded text-[9px] font-semibold">${pFlag} ${escapeHtml(pCountry)}</span>`;
       document.getElementById('modalStreakBadge').innerHTML = getStreakBadgeHtml(selectedPlayer.streak);
       const dmBox = document.getElementById('playerDmTriggerBox');
       if (currentUser && currentUser.uid !== id) dmBox.classList.remove('hidden');
