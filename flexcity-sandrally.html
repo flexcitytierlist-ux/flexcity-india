@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Flex City Sand Rally</title>
 <meta name="claude:search" content="A 3D open world desert driving game. Walk, jump and punch, use an in-game phone to spawn cars and other vehicles, and race through rally checkpoints with a live map. Works with keyboard or touch.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8,6 +9,7 @@
 html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper)}
 body{font-family:var(--body);user-select:none;-webkit-user-select:none;touch-action:none;
 padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
 canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font-family:var(--head);cursor:pointer;border:0;color:var(--paper);touch-action:none}
 button:focus-visible{outline:3px solid var(--sun)}
@@ -88,11 +90,15 @@ function noise(x,z){const i=Math.floor(x),j=Math.floor(z),u=sm(x-i),v=sm(z-j);
 const trackR=a=>260+55*Math.sin(3*a)+30*Math.cos(2*a);
 const trackDist=(x,z)=>Math.abs(Math.hypot(x,z)-trackR(Math.atan2(z,x)));
 const ss=(a,b,v)=>sm(clamp((v-a)/(b-a),0,1));
+function fbm(x,z,oct){let v=0,a=.5,f=1;for(let i=0;i<oct;i++){v+=a*(noise(x*f+i*17.3,z*f-i*9.1)*2-1);a*=.5;f*=2.07}return v}
 function H(x,z){
- let h=noise(x/90,z/90)*22+noise(x/34+9,z/34)*5+Math.pow(Math.abs(Math.sin(x/38+noise(x/70,z/70)*4)),3)*4-10;
- const base=noise(x/200+3,z/200)*8-4;
- h=base+(h-base)*(.18+.82*ss(8,40,trackDist(x,z)));
- return h*ss(85,160,Math.hypot(x,z));
+ const wx=x+fbm(x/120,z/120,3)*45,wz=z+fbm(x/120+31,z/120,3)*45; // warp so dunes twist
+ const base=fbm(x/230,z/230,3)*12;
+ const dunes=Math.pow(1-Math.abs(fbm(wx/85,wz/85,3)),3)*15-6;
+ const hills=fbm(x/55,z/55,4)*9;
+ const rough=fbm(x/17,z/17,3)*4+(.5-Math.abs(noise(x/9,z/9)*2-1))*1.1; // bumps and ruts
+ const t=ss(7,34,trackDist(x,z)),town=ss(85,160,Math.hypot(x,z));
+ return (base+(dunes+hills)*(.15+.85*t)+rough*(.3+.7*t))*town;
 }
 
 /* ---------- scene ---------- */
@@ -104,8 +110,38 @@ scene.fog=new THREE.Fog(0xf4c48a,130,520);
 const cam=new THREE.PerspectiveCamera(65,1,.5,1500);
 const resize=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
 addEventListener('resize',resize);resize();
-scene.add(new THREE.HemisphereLight(0xdcecff,0xb87a45,.75));
-const sun=new THREE.DirectionalLight(0xfff0cc,.75);sun.position.set(80,120,40);scene.add(sun);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const sunDir=new V(.62,.5,.42).normalize();
+scene.add(new THREE.HemisphereLight(0xcfe2ff,0xb87a45,.62));
+const sun=new THREE.DirectionalLight(0xfff0cc,.85);sun.castShadow=true;
+const SH=70,SM=innerWidth<800?1024:2048;sun.shadow.mapSize.set(SM,SM);
+Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:10,far:400});
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=3;
+scene.add(sun,sun.target);
+
+/* HDR sky, generated in code: the sun is far brighter than white */
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ uniforms:{sunDir:{value:sunDir},time:{value:0},expo:{value:1}},
+ vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 d;uniform vec3 sunDir;uniform float time,expo;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+17.1;a*=.5;}return v;}
+ void main(){vec3 r=normalize(d);float y=max(r.y,0.);
+  vec3 horizon=vec3(.957,.769,.541);
+  vec3 c=mix(horizon,vec3(.50,.70,.90),smoothstep(0.,.16,y));c=mix(c,vec3(.16,.36,.72),smoothstep(.12,.75,y));
+  float s=max(dot(r,sunDir),0.);
+  c+=vec3(1.,.62,.28)*pow(s,8.)*.35+vec3(1.,.82,.5)*pow(s,120.)*.9+vec3(1.,.93,.75)*smoothstep(.9993,.9996,s)*14.;
+  vec2 uv=r.xz/(y+.12)*1.3+vec2(time*.008,0.);
+  float cl=smoothstep(.48,.8,fbm(uv))*smoothstep(.02,.2,y);
+  vec3 cc=mix(vec3(.78,.70,.72),vec3(1.15,1.03,.9),fbm(uv+sunDir.xz*.18))+vec3(1.,.7,.4)*pow(s,6.)*.4;
+  c=mix(c,cc,cl*.9);
+  if(r.y<0.)c=mix(horizon,vec3(.55,.36,.2),smoothstep(0.,.35,-r.y));
+  gl_FragColor=linearToOutputTexel(vec4(c*expo,1.));}`});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),skyMat);sky.frustumCulled=false;sky.renderOrder=-1;scene.add(sky);
+// the same sky lights the vehicle paint
+const envMap=(()=>{const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));const pm=new THREE.PMREMGenerator(R);const t=pm.fromScene(es,0,.1,2000).texture;pm.dispose();return t})();
+const castAll=o=>o.traverse(m=>{if(m.isMesh&&(m.material.isMeshLambertMaterial||m.material.isMeshStandardMaterial))m.castShadow=m.receiveShadow=true});
 
 const mats={};
 const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
@@ -113,7 +149,8 @@ const BOX=new THREE.BoxGeometry(1,1,1);
 function box(p,w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(BOX,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);p.add(m);return m}
 function cyl(p,rt,rb,h,c,x,y,z,s=10){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s),mat(c));m.position.set(x,y,z);p.add(m);return m}
 
-{const g=new THREE.PlaneGeometry(1100,1100,275,275);g.rotateX(-PI/2);
+const ground=new THREE.PlaneGeometry(1100,1100,340,340);
+{const g=ground;g.rotateX(-PI/2);
  const p=g.attributes.position,col=[],c=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);
   c.setHex(0xdca35c).lerp(new THREE.Color(0xf0c580),clamp((h+6)/18,0,1));
@@ -121,16 +158,20 @@ function cyl(p,rt,rb,h,c,x,y,z,s=10){const m=new THREE.Mesh(new THREE.CylinderGe
   const r=Math.hypot(x,z);
   if(r<82)c.setHex(0xcdb089);
   if(r<82&&(Math.abs(x)<8||Math.abs(z)<8))c.setHex(0x4d4a48);
-  c.multiplyScalar(.95+noise(x/3,z/3)*.1);col.push(c.r,c.g,c.b)}
+  if(r>=82){const slope=Math.hypot(H(x+3,z)-h,H(x,z+3)-h)/3;c.lerp(new THREE.Color(0x8f5b34),clamp((slope-.22)*1.6,0,.75))}
+  c.multiplyScalar(.9+noise(x/3,z/3)*.12+fbm(x/14,z/14,3)*.14);col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
- scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})))}
+ const land=new THREE.Mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0}));land.receiveShadow=true;scene.add(land)}
 
 /* ---------- scenery ---------- */
 const solids=[], loose=[], buildings=[];
 const walls=[0xd9603b,0x2f8f8a,0xe8b04a,0x8d5a97,0xf1e3c4,0x4d79b3];
 [[-48,-48],[-24,-48],[-48,-22],[24,-48],[50,-44],[48,-20],[-46,24],[-22,46],[-50,50],[26,26],[50,28],[30,52]].forEach(([x,z],i)=>{
  const h=8+hash(i,3)*16,g=new THREE.Group();g.position.set(x,0,z);
- box(g,15,h,15,walls[i%6],0,h/2,0);box(g,16,1,16,0x5b3a2a,0,h+.4,0);
+ const wg=new THREE.BoxGeometry(15,h,15,1,12,1),wp=wg.attributes.position,wc=[];
+ for(let k=0;k<wp.count;k++){const a=.4+.6*ss(0,7,wp.getY(k)+h/2);wc.push(a,a,a)}
+ wg.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));
+ const wall=new THREE.Mesh(wg,new THREE.MeshLambertMaterial({color:walls[i%6],vertexColors:true}));wall.position.y=h/2;g.add(wall);box(g,16,1,16,0x5b3a2a,0,h+.4,0);
  for(let y=3;y<h-1;y+=4)box(g,15.2,1.6,11,0x27404f,0,y,0);
  scene.add(g);solids.push({x,z,r:9.4,top:h});buildings.push([x,z])});
 function scatter(n,fn){for(let i=0,k=0;i<n&&k<n*9;k++){const x=(hash(k,n)-.5)*920,z=(hash(n,k+5)-.5)*920;
@@ -143,6 +184,10 @@ scatter(120,(x,z,y,s)=>{const m=new THREE.Mesh(rockG,mat(0x9a6440)),r=1+s*s*4;m.
 scatter(45,(x,z,y,s)=>{const g=new THREE.Group();g.position.set(x,y,z);cyl(g,.35,.55,8,0x8a5a32,0,4,0,6);
  for(let a=0;a<6;a++){const l=box(g,4.2,.15,1.1,0x2e8b57,Math.cos(a*1.05)*2,7.8,Math.sin(a*1.05)*2);l.rotation.set(0,-a*1.05,-.25)}
  scene.add(g);solids.push({x,z,r:.7,top:y+8})});
+{const n=2600,im=new THREE.InstancedMesh(rockG,mat(0xa87449),n),d=new THREE.Object3D();
+ for(let i=0;i<n;i++){const x=(hash(i,21)-.5)*940,z=(hash(22,i)-.5)*940,k=.15+Math.pow(hash(i,i+3),3)*.9;
+  d.position.set(x,H(x,z),z);d.rotation.set(i,i*2,i*3);d.scale.setScalar(Math.hypot(x,z)<90||trackDist(x,z)<9?0:k);d.updateMatrix();im.setMatrixAt(i,d.matrix)}
+ scene.add(im)}
 function addLoose(g,x,z,r){g.position.set(x,H(x,z),z);scene.add(g);loose.push({m:g,r,v:new V(),spin:0,home:[x,z],t:0})}
 for(let i=0;i<40;i++){const g=new THREE.Group(),town=i<18,a=hash(i,8)*TAU,d=town?16+hash(i,9)*55:trackR(a)+(i%2?12:-12);
  if(i%3){cyl(g,.7,.7,1.7,i%2?0xe5482d:0x1f6fb2,0,.85,0);cyl(g,.73,.73,.2,0xfff4dc,0,1,0)}
@@ -150,7 +195,29 @@ for(let i=0;i<40;i++){const g=new THREE.Group(),town=i<18,a=hash(i,8)*TAU,d=town
  let x=Math.cos(a)*d,z=Math.sin(a)*d;if(town&&buildings.some(b=>Math.hypot(b[0]-x,b[1]-z)<12)){x=(i-9)*3;z=5}
  addLoose(g,x,z,1)}
 
+/* ---------- ambient occlusion (baked) ---------- */
+{const p=ground.attributes.position,c=ground.attributes.color,N=341,cell=1100/340,ao=new Float32Array(N*N).fill(1);
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+ // terrain: how much of the sky the surrounding ground hides
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const h=p.getY(j*N+i);let occ=0;
+  for(const [dx,dz] of dirs){let top=0;for(const d of[1,2,4,7]){const a=clamp(i+dx*d,0,N-1),b=clamp(j+dz*d,0,N-1),rise=p.getY(b*N+a)-h;top=Math.max(top,rise/(d*cell*Math.hypot(dx,dz)))}
+   occ+=top/Math.hypot(1,top)}
+  ao[j*N+i]=1-Math.min(.45,occ/8*1.2)}
+ // darker ground around buildings, rocks and plants
+ for(const o of solids){const reach=o.r+(o.r>5?6:2.5),ci=Math.round((o.x+550)/cell),cj=Math.round((o.z+550)/cell),n=Math.ceil(reach/cell)+1;
+  for(let j=cj-n;j<=cj+n;j++)for(let i=ci-n;i<=ci+n;i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i,d=Math.hypot(p.getX(k)-o.x,p.getZ(k)-o.z);
+   if(d<reach)ao[k]*=1-.5*(1-ss(o.r*.7,reach,d))}}
+ for(let k=0;k<N*N;k++){const a=ao[k];c.setXYZ(k,c.getX(k)*a,c.getY(k)*a,c.getZ(k)*(a*.9+.1))}
+ c.needsUpdate=true}
+// soft contact shadow under moving things
+const blobTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);
+ g.addColorStop(0,'rgba(0,0,0,.65)');g.addColorStop(.6,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+function blob(parent,w,l){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
+ m.rotation.x=-PI/2;m.position.y=.18;parent.add(m);return m}
+
 /* ---------- vehicles ---------- */
+const paints={};
+const paint=c=>paints[c]||(paints[c]=new THREE.MeshStandardMaterial({color:c,roughness:.38,metalness:.2}));
 // name, colour, body, length, width, wheel radius, top speed, accel, grip
 const TYPES=[
 ['Rally Hatch',0xe5482d,'hatch',4.2,2.1,.55,48,24,3.4],
@@ -169,7 +236,7 @@ const TYPES=[
 ['Limo',0x111114,'limo',8,2.2,.55,44,16,2.8]];
 
 function makeCar(t){
- const [,c,k,L,W,wr]=t,g=new THREE.Group(),wheels=[],GL=0x24343f,DK=0x222222,y=wr+.25;
+ const [,c,k,L,W,wr]=t,g=new THREE.Group(),wheels=[],GL=0x24343f,DK=0x222222,y=k==='monster'?wr*1.65:wr+.25;
  const wheel=(x,z,front,r=wr,w=.5)=>{const s=new THREE.Group(),sp=new THREE.Group();s.position.set(x,r,z);s.add(sp);
   cyl(sp,r,r,w,0x17171a,0,0,0,12).rotation.z=PI/2;box(sp,w+.06,r*1.1,r*.22,0xbfc3c7);box(sp,w+.06,r*.22,r*1.1,0xbfc3c7);
   g.add(s);wheels.push({s,sp,front,r})};
@@ -194,8 +261,9 @@ function makeCar(t){
   if(k==='limo'){cab(.85,L*.64,-.2)}
   if(k!=='formula')for(const s of[-1,1]){box(g,.4,.25,.1,0xfff3a0,s*W*.3,y+.1,L/2+.02);box(g,.4,.25,.1,0xff2a1a,s*W*.3,y+.1,-L/2-.02)}
   const zw=L/2-wr-.15;
-  for(const s of[-1,1]){wheel(s*W/2,zw,true);wheel(s*W/2,-zw,false);if(k==='rig'||k==='limo'&&false)wheel(s*W/2,-zw+wr*2.1,false)}
+  for(const s of[-1,1]){wheel(s*W/2,zw,true);wheel(s*W/2,-zw,false);if(k==='rig')wheel(s*W/2,-zw+wr*2.1,false)}
  }
+ g.traverse(m=>{if(m.isMesh&&m.material.color.getHex()!==0x17171a)m.material=paint(m.material.color.getHex())});
  g.rotation.order='YXZ';return {g,wheels,t}
 }
 
@@ -206,8 +274,9 @@ const thumbs=(()=>{const r=new THREE.WebGLRenderer({alpha:true,antialias:true,pr
  const out=TYPES.map(t=>{const v=makeCar(t);s.add(v.g);const k=Math.max(t[3],t[4]*1.6);c.position.set(k*1.25,k*.75,k*1.15);c.lookAt(0,1,0);r.render(s,c);const u=r.domElement.toDataURL();s.remove(v.g);return u});
  r.dispose();r.forceContextLoss();return out})();
 
+for(const m of Object.values(paints)){m.envMap=envMap;m.envMapIntensity=.7;m.needsUpdate=true} // after thumbnails
 const cars=[];
-function addCar(i,x,z,h){const v=makeCar(TYPES[i]);Object.assign(v,{x,z,y:H(x,z),h,vx:0,vz:0,vy:0,air:false,ai:null});scene.add(v.g);cars.push(v);place(v);return v}
+function addCar(i,x,z,h){const v=makeCar(TYPES[i]);Object.assign(v,{x,z,y:H(x,z),h,vx:0,vz:0,vy:0,air:false,ai:null});castAll(v.g);v.shade=blob(v.g,v.t[4]*1.7,v.t[3]*1.35);v.shade.material.opacity=.6;scene.add(v.g);cars.push(v);place(v);return v}
 function place(v){const [,,,L,W]=v.t,s=Math.sin(v.h),c=Math.cos(v.h),a=L*.4,b=W*.5;
  const f=H(v.x+s*a,v.z+c*a),k=H(v.x-s*a,v.z-c*a),l=H(v.x+c*b,v.z-s*b),r=H(v.x-c*b,v.z+s*b);
  v.g.position.set(v.x,v.y,v.z);
@@ -221,6 +290,8 @@ const legs=[-.28,.28].map(x=>{const p=new THREE.Group();p.position.set(x,1.2,0);
 box(P.g,1.05,1.15,.55,0xe5482d,0,1.78,0);box(P.g,.7,.7,.65,0xd59a6a,0,2.75,0);box(P.g,.76,.22,.7,0x1d1410,0,3.12,0);box(P.g,.6,.16,.1,0x111111,0,2.82,.33);
 const arms=[-.7,.7].map(x=>{const p=new THREE.Group();p.position.set(x,2.25,0);box(p,.3,.75,.35,0xe5482d,0,-.35,0);box(p,.28,.45,.3,0xd59a6a,0,-.93,0);P.g.add(p);return p});
 scene.add(P.g);
+const pShade=blob(scene,2.4,2.4);
+castAll(scene);
 function respawn(){
  if(P.car)exitCar();
  for(let k=0;k<60;k++){const a=Math.random()*TAU,d=20+Math.random()*380,x=Math.cos(a)*d,z=Math.sin(a)*d;
@@ -281,7 +352,7 @@ press('bEnter',()=>enterExit());press('bPunch',()=>punch());press('bPhone',()=>t
 
 /* ---------- actions ---------- */
 let msgT=0;function toast(s){$('msg').textContent=s;msgT=1.6}
-const near=()=>cars.find(v=>Math.hypot(v.x-P.x,v.z-P.z)<v.t[3]/2+3&&Math.abs(v.y-P.y)<4);
+const near=()=>cars.find(v=>Math.hypot(v.x-P.x,v.z-P.z)<v.t[3]/2+4.5&&Math.abs(v.y-P.y)<4);
 function exitCar(){const v=P.car;if(!v)return;P.car=null;const d=v.t[4]/2+1.5;P.x=v.x+Math.cos(v.h)*d;P.z=v.z-Math.sin(v.h)*d;P.y=v.y;P.air=true;P.vy=0;P.g.visible=true}
 function enterExit(){if(P.car)return exitCar();const v=near();if(!v)return toast('No vehicle nearby');P.car=v;v.ai=null;P.g.visible=false;yaw=v.h}
 function jump(){if(!P.car&&!P.air){P.vy=13;P.air=true}}
@@ -358,13 +429,13 @@ function drive(v,dt){
  }
  const sp=v.vx*Math.sin(v.h)+v.vz*Math.cos(v.h);
  for(const w of v.wheels){w.sp.rotation.x+=sp*dt/w.r;if(w.front)w.s.rotation.y=-steer*.45}
- place(v);
+ place(v);v.shade.visible=!v.air;
  if(!v.air&&Math.abs(sp)>9&&Math.random()<dt*25)puff(v.x-Math.sin(v.h)*L/2,v.y,v.z-Math.cos(v.h)*L/2);
 }
 let last=0,mapT=0;
 const look=new V(),want=new V();
 function step(dt){
- if(P.car)rallyPos=P.car;
+
  for(const v of cars){drive(v,dt);
   if(!P.car&&v.ai===null&&Math.hypot(v.vx,v.vz)<.05)v.vx=v.vz=0}
  // cars bumping each other
@@ -386,6 +457,7 @@ function step(dt){
   if(P.punch>0){P.punch-=dt;arms[0].rotation.x=-1.6}
   P.g.position.set(P.x,P.y,P.z);P.g.rotation.y=P.h;
  }
+ pShade.visible=!P.car;pShade.position.set(P.x,H(P.x,P.z)+.2,P.z);
  for(const o of loose){const p=o.m.position;
   for(const v of cars){const d=Math.hypot(p.x-v.x,p.z-v.z),sp=Math.hypot(v.vx,v.vz);
    if(d<v.t[3]*.5+o.r&&sp>4&&p.y-v.y<3){o.v.set(v.vx*1.2,8+sp*.15,v.vz*1.2);o.spin=8;o.t=8}}
@@ -414,11 +486,17 @@ function step(dt){
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
  if(ac){osc.frequency.value=v?55+sp*3.4:50;gain.gain.value=v?.04:0}
 }
-let rallyPos;
+
+function frame(t){
+ const o=!started?{x:0,y:0,z:0}:P.car||P;
+ sun.target.position.set(Math.round(o.x),o.y,Math.round(o.z));sun.position.copy(sun.target.position).addScaledVector(sunDir,180);
+ sky.position.copy(cam.position);skyMat.uniforms.time.value=t/1000}
 function loop(t){const dt=Math.min((t-last)/1000||.016,.05);last=t;
  if(started){step(dt);mapT+=dt;if(mapT>.08){mapT=0;drawMaps()}}
- R.render(scene,cam);requestAnimationFrame(loop)}
+ frame(t);R.render(scene,cam);requestAnimationFrame(loop)}
 cam.position.set(110,55,-130);cam.lookAt(0,8,0);
-$('go').onclick=()=>{$('start').hidden=true;started=true;audio();$('go').blur();respawn()};
+$('go').onclick=()=>{$('start').remove();started=true;audio();respawn()};
 requestAnimationFrame(loop);
 </script>
+
+</body></html>
