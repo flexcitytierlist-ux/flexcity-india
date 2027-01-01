@@ -33,14 +33,35 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
     html, body {
       background-color: #0b0e14;
       color: #e2e8f0;
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
       touch-action: manipulation;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-overflow-scrolling: touch;
     }
-    .neon-border { border: 1px solid rgba(56, 189, 248, 0.2); box-shadow: 0 0 12px rgba(56, 189, 248, 0.08); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0891b2; }
+    .neon-border {
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.08);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    button, a {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+    }
+    button:active, a:active {
+      transform: scale(0.97);
+    }
     .card-bg { background: linear-gradient(145deg, #131824, #0f131d); }
     @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     .animate-pulse-slow { animation: pulse-slow 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
@@ -114,6 +135,49 @@
     }
     .chat-sheet-exit {
       animation: chatSheetOut 0.2s ease-in forwards;
+    }
+
+    /* BoomCraze New Game Popup & Smooth Scroll Section */
+    @keyframes boomBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes boomBackdropOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    @keyframes boomCardIn {
+      0% { opacity: 0; transform: translateY(24px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes boomCardOut {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(16px) scale(0.95); }
+    }
+    @keyframes boomGlowPulse {
+      0%, 100% { box-shadow: 0 0 18px rgba(6, 182, 212, 0.25), 0 0 0 1px rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 34px rgba(6, 182, 212, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.7); }
+    }
+    @keyframes boomFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes sectionSpotlight {
+      0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.0); border-color: rgba(56, 189, 248, 0.25); transform: scale(1); }
+      30% { box-shadow: 0 0 36px 4px rgba(34, 211, 238, 0.45); border-color: rgba(34, 211, 238, 0.9); transform: scale(1.015); }
+      100% { box-shadow: 0 0 22px 0 rgba(34, 211, 238, 0.16); border-color: rgba(56, 189, 248, 0.45); transform: scale(1); }
+    }
+    .boom-backdrop-in { animation: boomBackdropIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .boom-backdrop-out { animation: boomBackdropOut 0.24s ease-in forwards; }
+    .boom-card-in { animation: boomCardIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .boom-card-out { animation: boomCardOut 0.24s ease-in forwards; }
+    .boom-btn-glow { animation: boomGlowPulse 2.4s ease-in-out infinite; }
+    .boom-float { animation: boomFloat 3s ease-in-out infinite; }
+    .section-spotlight { animation: sectionSpotlight 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    #newGameSection { scroll-margin-top: 88px; will-change: transform, box-shadow; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     }
   </style></head><body class="min-h-screen flex flex-col antialiased">
 
@@ -324,6 +388,34 @@
         </div>
       </div>
     </div>
+
+    <!-- New Game Showcase Section (BoomCraze - Flex City Sand Rally) -->
+    <section id="newGameSection" class="card-bg rounded-2xl neon-border p-6 sm:p-8 text-center relative overflow-hidden shadow-xl">
+      <div class="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-amber-500/10 blur-3xl"></div>
+
+      <div class="relative z-10 max-w-lg mx-auto space-y-3.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-[11px] font-bold uppercase tracking-wider">
+          <span>🎮</span>
+          <span>Made by BoomCraze</span>
+        </div>
+
+        <h3 class="text-xl sm:text-2xl font-black text-white tracking-tight">
+          Play the new game?
+        </h3>
+
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          Jump into <span class="text-amber-400 font-semibold">Flex City: Sand Rally</span> — built by BoomCraze right inside Flex City. Smooth controls, desert drifts, and pure arcade fun.
+        </p>
+
+        <div class="pt-2">
+          <a href="./flexcity-sandrally.html" class="boom-btn-glow inline-flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 via-sky-400 to-blue-500 hover:from-cyan-400 hover:via-sky-300 hover:to-blue-400 text-slate-950 font-black px-8 py-3 rounded-xl text-sm tracking-wide shadow-lg hover:-translate-y-0.5 cursor-pointer">
+            <span>▶</span>
+            <span>Play</span>
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="bg-[#090c12] border-t border-slate-800/80 mt-8 pb-20 sm:pb-10">
@@ -3537,6 +3629,119 @@
           popup.style.display = "none";
         }, 360);
       }, 5000);
+    })();
+  </script>
+  <!-- BoomCraze New Game Welcome Pop-up -->
+  <div id="boomGamePopup" role="dialog" aria-modal="true" aria-labelledby="boomGamePopupTitle" class="fixed inset-0 z-[10000] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div id="boomGamePopupCard" class="card-bg neon-border rounded-3xl max-w-sm w-full p-6 sm:p-7 relative text-center space-y-4 shadow-2xl overflow-hidden">
+      <div class="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-cyan-500/20 blur-2xl"></div>
+      <div class="pointer-events-none absolute -bottom-12 -left-12 w-36 h-36 rounded-full bg-amber-500/15 blur-2xl"></div>
+
+      <button type="button" id="boomGameCloseBtn" aria-label="Close popup" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-lg leading-none cursor-pointer z-10">&times;</button>
+
+      <div class="relative z-10 flex flex-col items-center space-y-3.5">
+        <div class="boom-float w-16 h-16 rounded-2xl bg-gradient-to-tr from-cyan-500 via-sky-400 to-amber-400 p-[2px] shadow-xl">
+          <div class="w-full h-full rounded-[14px] bg-[#0d111a] flex items-center justify-center text-3xl">
+            🎮
+          </div>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold uppercase tracking-widest">
+          ✨ New Release
+        </span>
+
+        <div class="space-y-1">
+          <h2 id="boomGamePopupTitle" class="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
+            New Game made by <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-amber-300">BoomCraze</span>
+          </h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Flex City: Sand Rally is live now! Tap Enter to jump straight down to the game.
+          </p>
+        </div>
+
+        <div class="w-full pt-1 space-y-2">
+          <button type="button" id="boomGameEnterBtn" class="boom-btn-glow w-full bg-gradient-to-r from-cyan-500 via-sky-400 to-blue-500 hover:from-cyan-400 hover:via-sky-300 hover:to-blue-400 text-slate-950 font-black py-3 rounded-xl text-sm tracking-wide shadow-lg cursor-pointer">
+            Enter
+          </button>
+          <button type="button" id="boomGameSkipBtn" class="w-full py-2 text-[11px] font-semibold text-slate-400 hover:text-slate-200 cursor-pointer">
+            Maybe later
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const popup = document.getElementById('boomGamePopup');
+      const card = document.getElementById('boomGamePopupCard');
+      const enterBtn = document.getElementById('boomGameEnterBtn');
+      const closeBtn = document.getElementById('boomGameCloseBtn');
+      const skipBtn = document.getElementById('boomGameSkipBtn');
+      const gameSection = document.getElementById('newGameSection');
+      if (!popup || !card) return;
+
+      let isClosing = false;
+
+      function openBoomPopup() {
+        popup.classList.remove('hidden', 'boom-backdrop-out');
+        popup.classList.add('flex', 'boom-backdrop-in');
+        card.classList.remove('boom-card-out');
+        card.classList.add('boom-card-in');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeBoomPopup(onAfterClose) {
+        if (isClosing || popup.classList.contains('hidden')) return;
+        isClosing = true;
+        popup.classList.remove('boom-backdrop-in');
+        popup.classList.add('boom-backdrop-out');
+        card.classList.remove('boom-card-in');
+        card.classList.add('boom-card-out');
+        document.body.style.overflow = '';
+
+        setTimeout(() => {
+          popup.classList.add('hidden');
+          popup.classList.remove('flex', 'boom-backdrop-out');
+          card.classList.remove('boom-card-out');
+          isClosing = false;
+          if (typeof onAfterClose === 'function') onAfterClose();
+        }, 250);
+      }
+
+      function scrollToGameSection() {
+        if (!gameSection) return;
+        gameSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        gameSection.classList.remove('section-spotlight');
+        void gameSection.offsetWidth;
+        gameSection.classList.add('section-spotlight');
+        setTimeout(() => gameSection.classList.remove('section-spotlight'), 1300);
+      }
+
+      window.openNewGamePopup = openBoomPopup;
+      window.scrollToNewGame = scrollToGameSection;
+
+      if (enterBtn) {
+        enterBtn.addEventListener('click', () => {
+          closeBoomPopup(() => {
+            requestAnimationFrame(() => scrollToGameSection());
+          });
+        });
+      }
+      if (closeBtn) closeBtn.addEventListener('click', () => closeBoomPopup());
+      if (skipBtn) skipBtn.addEventListener('click', () => closeBoomPopup());
+
+      popup.addEventListener('click', (e) => {
+        if (e.target === popup) closeBoomPopup();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (popup.classList.contains('hidden')) return;
+        if (e.key === 'Escape') closeBoomPopup();
+      });
+
+      // Open smoothly right when the website loads
+      setTimeout(openBoomPopup, 220);
     })();
   </script>
 </body>
